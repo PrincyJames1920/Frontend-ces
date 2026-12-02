@@ -25,7 +25,7 @@ import {
 } from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { CES_TOKENS } from '../../../shared/theme/theme';
-import { CheckEntitlementModal } from '../../entitlement-check/components/CheckEntitlementModal';
+import { useCheckEntitlement } from '../../entitlement-check/context/CheckEntitlementContext';
 import {
   getClients,
   getDeployments,
@@ -37,6 +37,7 @@ import type {
   ClientResponse,
   CreateEntitlementRequest,
   DeploymentResponse,
+  EntitlementResponse,
   UpdateEntitlementRequest,
 } from '../types/entitlement.types';
 import { ProblemDetailError } from '../../../shared/api/httpClient';
@@ -51,7 +52,7 @@ interface FormData {
   productEligibility: string[];
   perTxnLimit: string;
   dailyLimit: string;
-  deploymentId: string | null;
+  deploymentId?: string | null;
 }
 
 const validationSchema = z
@@ -102,12 +103,13 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
   const navigate = useNavigate();
   const { id: entitlementId } = useParams<{ id: string }>();
   const firstInvalidFieldRef = useRef<HTMLInputElement | null>(null);
+  const { open: openCheck } = useCheckEntitlement();
 
   const [clients, setClients] = useState<ClientResponse[] | null>(null);
   const [deployments, setDeployments] = useState<DeploymentResponse[] | null>(null);
   const [loadingError, setLoadingError] = useState<string | null>(null);
   const [isLoadingEntitlement, setIsLoadingEntitlement] = useState(false);
-  const [checkModalOpen, setCheckModalOpen] = useState(false);
+  const [loadedEntitlement, setLoadedEntitlement] = useState<EntitlementResponse | null>(null);
   const [submitError, setSubmitError] = useState<{
     type: 'validation' | 'duplicate' | 'server';
     code?: string;
@@ -160,6 +162,7 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
           if (cancelled) {
             return;
           }
+          setLoadedEntitlement(entitlement);
 
           const normalizedClient = entitlement.client.trim().toLocaleLowerCase();
           const matchingClient =
@@ -376,8 +379,18 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
                 }}
               />
             }
-            onClick={() => {
-              setCheckModalOpen(true);
+            disabled={!loadedEntitlement}
+            onClick={(event) => {
+              if (loadedEntitlement) {
+                openCheck(
+                  {
+                    accountNumber: loadedEntitlement.accountNumber,
+                    paymentType: loadedEntitlement.paymentType,
+                    channel: loadedEntitlement.channel,
+                  },
+                  event.currentTarget,
+                );
+              }
             }}
             sx={{
               color: '#0B7A07',
@@ -744,16 +757,6 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
           </Button>
         </Box>
       </Card>
-
-      {/* Check Entitlement Modal */}
-      {isEditing && (
-        <CheckEntitlementModal
-          open={checkModalOpen}
-          accountNumber={watch('accountNumber')}
-          paymentType="RTP"
-          onClose={() => setCheckModalOpen(false)}
-        />
-      )}
     </Container>
   );
 }

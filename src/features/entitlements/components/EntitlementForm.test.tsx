@@ -2,11 +2,12 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useNavigate, MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AUTH_TOKEN_STORAGE_KEY } from '../../../shared/api/httpClient';
 import { renderWithProviders } from '../../../test/renderWithProviders';
 import { server } from '../../../test/server';
+import { CheckEntitlementProvider } from '../../entitlement-check/context/CheckEntitlementProvider';
 import { EntitlementForm } from './EntitlementForm';
 import type {
   CreateEntitlementRequest,
@@ -24,7 +25,9 @@ function renderForm(mode: 'create' | 'edit' = 'create') {
   return render(
     <BrowserRouter>
       <QueryClientProvider client={queryClient}>
-        <EntitlementForm mode={mode} />
+        <CheckEntitlementProvider>
+          <EntitlementForm mode={mode} />
+        </CheckEntitlementProvider>
       </QueryClientProvider>
     </BrowserRouter>,
   );
@@ -126,6 +129,31 @@ function installEntitlementPersistence(initialRecords: EntitlementResponse[] = [
 describe('EntitlementForm', () => {
   beforeEach(() => {
     queryClient.clear();
+  });
+
+  it('US-008 AC-075 AC-082: edit Check uses the loaded entitlement and preserves unsaved fields', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/entitlements/1234-RTP/edit']}>
+        <QueryClientProvider client={queryClient}>
+          <CheckEntitlementProvider>
+            <Routes>
+              <Route path="/entitlements/:id/edit" element={<EntitlementForm mode="edit" />} />
+            </Routes>
+          </CheckEntitlementProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+    const daily = await screen.findByLabelText(/^Daily Limit$/i);
+    await user.clear(daily);
+    await user.type(daily, '999999');
+    const trigger = screen.getByRole('button', { name: /^Check$/i });
+    await user.click(trigger);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText('Account #')).toHaveValue('1234');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(daily).toHaveValue(999999);
   });
 
   describe('AC-053: Form loads with initial state (Create mode)', () => {

@@ -12,6 +12,7 @@ import type {
   PagedEntitlementResponse,
   UpdateEntitlementRequest,
 } from '../features/entitlements/types/entitlement.types';
+import type { CheckEntitlementRequest } from '../features/entitlement-check/types/check.types';
 
 export const mockBankUser: UserProfile = {
   displayName: 'Bank User',
@@ -232,6 +233,50 @@ export const handlers = [
       );
     }
     return HttpResponse.json(entitlement);
+  }),
+
+  http.post('/api/v1/entitlements/check', async ({ request }) => {
+    const input = (await request.json()) as CheckEntitlementRequest;
+    const entitlement = createdEntitlements.find(
+      (item) => item.id === `${input.accountNumber}-${input.paymentType}`,
+    );
+    if (!entitlement) {
+      return HttpResponse.json({
+        allowed: false,
+        reason: 'NO_ENTITLEMENT',
+        message: `No entitlement found for account ${input.accountNumber} and payment type RTP`,
+      });
+    }
+    if (entitlement.channel !== input.channel) {
+      return HttpResponse.json({
+        allowed: false,
+        reason: 'NOT_ELIGIBLE',
+        message: `Channel ${input.channel} not entitled`,
+      });
+    }
+    if (!entitlement.productEligibility.includes('RTP-Send')) {
+      return HttpResponse.json({
+        allowed: false,
+        reason: 'NOT_ELIGIBLE',
+        message: 'Product RTP not eligible for this account',
+      });
+    }
+    if (input.amount > entitlement.perTxnLimit) {
+      return HttpResponse.json({
+        allowed: false,
+        reason: 'EXCEEDS_PER_TXN_LIMIT',
+        message: `Amount ${input.amount.toFixed(2)} exceeds per-transaction limit of ${entitlement.perTxnLimit.toFixed(2)}`,
+      });
+    }
+    const used = input.accountNumber === '1234' ? 240000 : 0;
+    if (input.amount + used > entitlement.dailyLimit) {
+      return HttpResponse.json({
+        allowed: false,
+        reason: 'EXCEEDS_DAILY_LIMIT',
+        message: `Amount ${input.amount.toFixed(2)} would exceed daily limit of ${entitlement.dailyLimit.toFixed(2)} (current daily usage: ${used.toFixed(2)})`,
+      });
+    }
+    return HttpResponse.json({ allowed: true, reason: 'ALLOWED', message: 'Transaction entitled' });
   }),
 
   http.post('/api/v1/entitlements', async ({ request }) => {

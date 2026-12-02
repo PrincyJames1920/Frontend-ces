@@ -37,10 +37,11 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
-function validateLoginValues(values: LoginFormValues): {
-  values: LoginFormValues;
-  errors: FieldErrors<LoginFormValues>;
-} {
+function validateLoginValues(
+  values: LoginFormValues,
+):
+  | { values: LoginFormValues; errors: Record<string, never> }
+  | { values: Record<string, never>; errors: FieldErrors<LoginFormValues> } {
   const parsed = loginSchema.safeParse(values);
   if (parsed.success) {
     return { values: parsed.data, errors: {} };
@@ -53,7 +54,7 @@ function validateLoginValues(values: LoginFormValues): {
       errors[field] = { type: 'validation', message: issue.message };
     }
   }
-  return { values, errors };
+  return { values: {}, errors };
 }
 
 function waitMs(ms: number, timersRef: { current: number[] }): Promise<void> {

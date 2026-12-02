@@ -15,7 +15,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { CES_TOKENS } from '../../../shared/theme/theme';
 import { useAuth } from '../../auth/context/AuthContext';
-import { CheckEntitlementModal } from '../../entitlement-check/components/CheckEntitlementModal';
+import { useCheckEntitlement } from '../../entitlement-check/context/CheckEntitlementContext';
 import { useClientsQuery, useEntitlementsQuery } from '../hooks/useEntitlements';
 import type {
   EntitlementResponse,
@@ -41,6 +41,7 @@ const PAGE_SIZE = 10;
 export function EntitlementsDirectoryView() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { open: openCheck, activeTarget } = useCheckEntitlement();
 
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
@@ -51,11 +52,6 @@ export function EntitlementsDirectoryView() {
 
   const [filterAnchorEl, setFilterAnchorEl] = useState<HTMLElement | null>(null);
   const filterOpen = Boolean(filterAnchorEl);
-
-  const [checkTarget, setCheckTarget] = useState<{
-    accountNumber: string;
-    paymentType: string;
-  } | null>(null);
 
   const queryParams = useMemo(
     () => ({
@@ -136,11 +132,15 @@ export function EntitlementsDirectoryView() {
     navigate(`/entitlements/${entitlement.id}/edit`);
   }
 
-  function handleCheck(entitlement: EntitlementResponse) {
-    setCheckTarget({
-      accountNumber: entitlement.accountNumber,
-      paymentType: entitlement.paymentType,
-    });
+  function handleCheck(entitlement: EntitlementResponse, trigger: HTMLElement) {
+    openCheck(
+      {
+        accountNumber: entitlement.accountNumber,
+        paymentType: entitlement.paymentType,
+        channel: entitlement.channel,
+      },
+      trigger,
+    );
   }
 
   return (
@@ -258,6 +258,9 @@ export function EntitlementsDirectoryView() {
               onSortChange={handleSortChange}
               onEdit={handleEdit}
               onCheck={handleCheck}
+              selectedCheckId={
+                activeTarget ? `${activeTarget.accountNumber}-${activeTarget.paymentType}` : null
+              }
               onClearAllFilters={handleClearAllFilters}
             />
 
@@ -279,13 +282,6 @@ export function EntitlementsDirectoryView() {
         onClose={() => setFilterAnchorEl(null)}
         onApply={handleApplyFilters}
         onClear={handleClearPopoverFilters}
-      />
-
-      <CheckEntitlementModal
-        open={Boolean(checkTarget)}
-        accountNumber={checkTarget?.accountNumber ?? ''}
-        paymentType={checkTarget?.paymentType ?? ''}
-        onClose={() => setCheckTarget(null)}
       />
     </Box>
   );

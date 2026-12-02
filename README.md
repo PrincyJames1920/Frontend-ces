@@ -16,6 +16,8 @@ npm run dev
 
 - Runs Vite dev server at `http://localhost:5173`.
 - Proxies `/api/*` requests to `http://localhost:8080`.
+- Check Entitlement is available from a directory row and the edit form. It submits a
+  non-mutating simulation; changing the account resolves its channel from the entitlement API.
 
 ## Quality Checks
 
