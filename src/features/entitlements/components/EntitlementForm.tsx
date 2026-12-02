@@ -577,26 +577,32 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
             <Controller
               name="deploymentId"
               control={control}
-              render={({ field }) => (
-                <FormControl fullWidth>
-                  <InputLabel id="deployment-label">Deployment (Optional)</InputLabel>
-                  <Select
-                    labelId="deployment-label"
-                    id="deployment-select"
-                    {...field}
-                    label="Deployment (Optional)"
-                  >
-                    {deployments?.map((dep) => (
-                      <MenuItem
-                        key={dep.deploymentId || 'none'}
-                        value={dep.deploymentId === null ? '' : dep.deploymentId || ''}
-                      >
-                        {dep.name}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              )}
+              render={({ field }) => {
+                const hasValue = field.value !== '' && field.value !== null;
+                return (
+                  <FormControl fullWidth>
+                    <InputLabel id="deployment-label" shrink={hasValue}>
+                      Deployment (Optional)
+                    </InputLabel>
+                    <Select
+                      labelId="deployment-label"
+                      id="deployment-select"
+                      {...field}
+                      label="Deployment (Optional)"
+                      notched={hasValue}
+                    >
+                      {deployments?.map((dep) => (
+                        <MenuItem
+                          key={dep.deploymentId || 'none'}
+                          value={dep.deploymentId === null ? '' : dep.deploymentId || ''}
+                        >
+                          {dep.name}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                );
+              }}
             />
           </Grid>
         </Grid>
