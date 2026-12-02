@@ -19,11 +19,11 @@ import {
   CircularProgress,
   Link,
   Typography,
-  Chip,
   Stack,
   InputAdornment,
 } from '@mui/material';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { CES_TOKENS } from '../../../shared/theme/theme';
 import { useCheckEntitlement } from '../../entitlement-check/context/CheckEntitlementContext';
 import {
@@ -43,6 +43,16 @@ import type {
 import { ProblemDetailError } from '../../../shared/api/httpClient';
 
 type FormMode = 'create' | 'edit';
+
+const formLabelSx = {
+  position: 'static',
+  transform: 'none',
+  maxWidth: 'none',
+  pointerEvents: 'auto',
+  mb: 0.5,
+  fontSize: '12px',
+  lineHeight: '20px',
+} as const;
 
 interface FormData {
   client: string;
@@ -371,14 +381,8 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
         {isEditing && (
           <Button
             type="button"
-            startIcon={
-              <CheckCircleIcon
-                sx={{
-                  color: '#0B7A07',
-                  fontSize: '20px',
-                }}
-              />
-            }
+            variant="contained"
+            color="success"
             disabled={!loadedEntitlement}
             onClick={(event) => {
               if (loadedEntitlement) {
@@ -393,12 +397,12 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
               }
             }}
             sx={{
-              color: '#0B7A07',
+              border: 0,
+              borderRadius: '3px',
+              minWidth: 90,
+              height: 34,
+              fontSize: '12px',
               fontWeight: 600,
-              textTransform: 'capitalize',
-              '&:hover': {
-                backgroundColor: 'rgba(11, 122, 7, 0.08)',
-              },
             }}
           >
             Check
@@ -450,15 +454,19 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
                   error={!!errors.client}
                   disabled={isEditing}
                   sx={{
-                    backgroundColor: isEditing ? CES_TOKENS.statusDisabledBg : 'transparent',
+                    '& .MuiOutlinedInput-root': {
+                      backgroundColor: isEditing ? CES_TOKENS.statusDisabledBg : 'transparent',
+                    },
                   }}
                 >
-                  <InputLabel id="client-label">Client</InputLabel>
+                  <InputLabel id="client-label" sx={formLabelSx}>
+                    Client
+                  </InputLabel>
                   <Select
                     labelId="client-label"
                     id="client-select"
                     {...field}
-                    label="Client"
+                    notched={false}
                     inputRef={(ref) => {
                       if (errors.client && !firstInvalidFieldRef.current) {
                         firstInvalidFieldRef.current = ref;
@@ -490,14 +498,20 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
                 <TextField
                   {...field}
                   fullWidth
-                  label="Account Number"
+                  label="Account #"
                   type="text"
                   inputProps={{ pattern: '[0-9]*' }}
                   error={!!errors.accountNumber}
                   helperText={errors.accountNumber?.message}
                   disabled={isEditing}
                   sx={{
-                    backgroundColor: isEditing ? CES_TOKENS.statusDisabledBg : 'transparent',
+                    '& .MuiOutlinedInput-root': {
+                      backgroundColor: isEditing ? CES_TOKENS.statusDisabledBg : 'transparent',
+                    },
+                  }}
+                  slotProps={{
+                    input: { notched: false },
+                    inputLabel: { sx: formLabelSx },
                   }}
                   inputRef={(ref) => {
                     if (errors.accountNumber && !firstInvalidFieldRef.current) {
@@ -516,12 +530,14 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
               control={control}
               render={({ field }) => (
                 <FormControl fullWidth error={!!errors.channel}>
-                  <InputLabel id="channel-label">Channel</InputLabel>
+                  <InputLabel id="channel-label" sx={formLabelSx}>
+                    Channel
+                  </InputLabel>
                   <Select
                     labelId="channel-label"
                     id="channel-select"
                     {...field}
-                    label="Channel"
+                    notched={false}
                     disabled={!clientValue && mode === 'create'}
                     inputRef={(ref) => {
                       if (errors.channel && !firstInvalidFieldRef.current) {
@@ -552,12 +568,14 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
               control={control}
               render={({ field }) => (
                 <FormControl fullWidth disabled>
-                  <InputLabel id="payment-type-label">Payment Type</InputLabel>
+                  <InputLabel id="payment-type-label" sx={formLabelSx}>
+                    Payment Type
+                  </InputLabel>
                   <Select
                     labelId="payment-type-label"
                     id="payment-type-select"
                     {...field}
-                    label="Payment Type"
+                    notched={false}
                   >
                     <MenuItem value="RTP">RTP</MenuItem>
                   </Select>
@@ -573,9 +591,11 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
             </Typography>
             <Stack direction="row" spacing={1}>
               {['RTP-Send', 'RTP-Receive'].map((product) => (
-                <Chip
+                <Button
                   key={product}
-                  label={product}
+                  type="button"
+                  aria-pressed={productEligibilityValue?.includes(product) ?? false}
+                  startIcon={product === 'RTP-Send' ? <ArrowForwardIcon /> : <ArrowBackIcon />}
                   onClick={() => {
                     const current = productEligibilityValue || [];
                     if (current.includes(product)) {
@@ -587,10 +607,36 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
                       setValue('productEligibility', [...current, product]);
                     }
                   }}
-                  variant={productEligibilityValue?.includes(product) ? 'filled' : 'outlined'}
-                  color={productEligibilityValue?.includes(product) ? 'primary' : 'default'}
-                  sx={{ cursor: 'pointer' }}
-                />
+                  variant={productEligibilityValue?.includes(product) ? 'contained' : 'outlined'}
+                  color="primary"
+                  sx={{
+                    borderRadius: '3px',
+                    minHeight: 26,
+                    px: 1,
+                    py: 0.25,
+                    fontSize: '12px',
+                    borderColor: CES_TOKENS.brandPrimaryLight,
+                    backgroundColor: productEligibilityValue?.includes(product)
+                      ? CES_TOKENS.brandPrimaryLight
+                      : CES_TOKENS.surfaceCard,
+                    color: productEligibilityValue?.includes(product)
+                      ? CES_TOKENS.surfaceCard
+                      : CES_TOKENS.brandPrimaryLight,
+                    '& .MuiButton-startIcon': {
+                      mr: 0.5,
+                      ml: 0,
+                      '& > *:nth-of-type(1)': { fontSize: 16 },
+                    },
+                    '&:hover': {
+                      borderColor: CES_TOKENS.brandPrimary,
+                      backgroundColor: productEligibilityValue?.includes(product)
+                        ? CES_TOKENS.brandPrimary
+                        : CES_TOKENS.brandPrimarySubtle,
+                    },
+                  }}
+                >
+                  {product}
+                </Button>
               ))}
             </Stack>
             {errors.productEligibility && (
@@ -609,7 +655,7 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
                 <TextField
                   {...field}
                   fullWidth
-                  label="Per-Transaction Limit"
+                  label="Per Transaction Limit"
                   type="number"
                   inputProps={{
                     step: '0.01',
@@ -619,7 +665,9 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
                   error={!!errors.perTxnLimit}
                   helperText={errors.perTxnLimit?.message}
                   slotProps={{
+                    inputLabel: { sx: formLabelSx },
                     input: {
+                      notched: false,
                       startAdornment: <InputAdornment position="start">$</InputAdornment>,
                     },
                   }}
@@ -642,7 +690,7 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
                 <TextField
                   {...field}
                   fullWidth
-                  label="Daily Limit"
+                  label="Daily Transaction Limit"
                   type="number"
                   inputProps={{
                     step: '0.01',
@@ -652,7 +700,9 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
                   error={!!errors.dailyLimit}
                   helperText={errors.dailyLimit?.message}
                   slotProps={{
+                    inputLabel: { sx: formLabelSx },
                     input: {
+                      notched: false,
                       startAdornment: <InputAdornment position="start">$</InputAdornment>,
                     },
                   }}
@@ -675,15 +725,14 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
                 const hasValue = field.value !== '' && field.value !== null;
                 return (
                   <FormControl fullWidth>
-                    <InputLabel id="deployment-label" shrink={hasValue}>
+                    <InputLabel id="deployment-label" shrink={hasValue} sx={formLabelSx}>
                       Deployment (Optional)
                     </InputLabel>
                     <Select
                       labelId="deployment-label"
                       id="deployment-select"
                       {...field}
-                      label="Deployment (Optional)"
-                      notched={hasValue}
+                      notched={false}
                     >
                       {deployments?.map((dep) => (
                         <MenuItem

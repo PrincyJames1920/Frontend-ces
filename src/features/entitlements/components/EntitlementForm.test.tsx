@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { BrowserRouter, Route, Routes, useNavigate, MemoryRouter } from 'react-router-dom';
@@ -144,17 +144,55 @@ describe('EntitlementForm', () => {
         </QueryClientProvider>
       </MemoryRouter>,
     );
-    const daily = await screen.findByLabelText(/^Daily Limit$/i);
+    const daily = await screen.findByLabelText(/^Daily Transaction Limit$/i);
     await user.clear(daily);
     await user.type(daily, '999999');
     const trigger = screen.getByRole('button', { name: /^Check$/i });
+    expect(trigger).toHaveClass('MuiButton-containedSuccess');
+    expect(trigger.querySelector('svg')).toBeNull();
     await user.click(trigger);
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByLabelText('Account #')).toHaveValue('1234');
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Account #')).toHaveValue('1234');
     await user.keyboard('{Escape}');
     await waitFor(() => expect(trigger).toHaveFocus());
     expect(daily).toHaveValue(999999);
   });
+
+  it.each([
+    { mode: 'Create', path: '/entitlements/new' },
+    { mode: 'Edit', path: '/entitlements/1234-RTP/edit' },
+  ])(
+    'AC-053/AC-054/AC-057: $mode uses labels above inputs and rectangular arrow product buttons',
+    async ({ path }) => {
+      const user = userEvent.setup();
+      const { container } = renderEntitlementRoutes(path);
+      await screen.findByLabelText('Account #');
+
+      const labels = container.querySelectorAll('.MuiInputLabel-root');
+      expect(labels).toHaveLength(7);
+      for (const label of labels) {
+        expect(label).toHaveStyle({ position: 'static', transform: 'none' });
+      }
+      expect(screen.getByLabelText('Per Transaction Limit')).toBeInTheDocument();
+      expect(screen.getByLabelText('Daily Transaction Limit')).toBeInTheDocument();
+      expect(screen.getByLabelText('Deployment (Optional)')).toBeInTheDocument();
+
+      const send = screen.getByRole('button', { name: 'RTP-Send' });
+      const receive = screen.getByRole('button', { name: 'RTP-Receive' });
+      expect(send).toHaveStyle({ borderRadius: '3px' });
+      expect(receive).toHaveStyle({ borderRadius: '3px' });
+      expect(within(send).getByTestId('ArrowForwardIcon')).toBeInTheDocument();
+      expect(within(receive).getByTestId('ArrowBackIcon')).toBeInTheDocument();
+
+      const initiallySelected = send.getAttribute('aria-pressed') === 'true';
+      act(() => send.focus());
+      await user.keyboard(' ');
+      expect(send).toHaveAttribute('aria-pressed', String(!initiallySelected));
+      await user.keyboard('{Enter}');
+      expect(send).toHaveAttribute('aria-pressed', String(initiallySelected));
+    },
+  );
 
   describe('AC-053: Form loads with initial state (Create mode)', () => {
     it('renders form without crashing', async () => {
@@ -184,7 +222,7 @@ describe('EntitlementForm', () => {
         const clientSelect = await screen.findByRole('combobox', { name: 'Client' });
         await user.click(clientSelect);
         await user.click(await screen.findByRole('option', { name: clientName }));
-        fireEvent.change(screen.getByLabelText('Account Number'), {
+        fireEvent.change(screen.getByLabelText('Account #'), {
           target: { value: accountNumber },
         });
 
@@ -192,10 +230,10 @@ describe('EntitlementForm', () => {
         await user.click(channelSelect);
         await user.click(await screen.findByRole('option', { name: channel }));
         await user.click(screen.getByRole('button', { name: 'RTP-Send' }));
-        fireEvent.change(screen.getByLabelText('Per-Transaction Limit'), {
+        fireEvent.change(screen.getByLabelText('Per Transaction Limit'), {
           target: { value: '100' },
         });
-        fireEvent.change(screen.getByLabelText('Daily Limit'), {
+        fireEvent.change(screen.getByLabelText('Daily Transaction Limit'), {
           target: { value: '1000' },
         });
         await user.click(screen.getByRole('button', { name: 'Create' }));
@@ -211,8 +249,8 @@ describe('EntitlementForm', () => {
         const hydratedClient = await screen.findByRole('combobox', { name: 'Client' });
         expect(hydratedClient).toHaveTextContent(clientName);
         expect(hydratedClient).toHaveClass('Mui-disabled');
-        expect(screen.getByLabelText('Account Number')).toBeDisabled();
-        expect(screen.getByLabelText('Account Number')).toHaveValue(accountNumber);
+        expect(screen.getByLabelText('Account #')).toBeDisabled();
+        expect(screen.getByLabelText('Account #')).toHaveValue(accountNumber);
         expect(screen.getByRole('combobox', { name: 'Payment Type' })).toHaveClass('Mui-disabled');
         expect(screen.getByRole('combobox', { name: 'Payment Type' })).toHaveTextContent('RTP');
         expect(screen.getByRole('combobox', { name: 'Channel' })).toHaveTextContent(channel);
@@ -261,7 +299,7 @@ describe('EntitlementForm', () => {
         renderEntitlementRoutes(`/entitlements/${id}/edit`);
 
         expect(await screen.findByLabelText('Client')).toHaveTextContent(clientName);
-        expect(screen.getByLabelText('Account Number')).toHaveValue(accountNumber);
+        expect(screen.getByLabelText('Account #')).toHaveValue(accountNumber);
         expect(screen.getByRole('combobox', { name: 'Channel' })).toHaveTextContent(channel);
         expect(screen.getByRole('button', { name: 'RTP-Receive' })).toBeInTheDocument();
       },
@@ -349,7 +387,7 @@ describe('EntitlementForm', () => {
 
       await waitFor(() => {
         const clientSelect = screen.getByLabelText(/^Client$/i);
-        const accountNumberInput = screen.getByLabelText(/^Account Number$/i);
+        const accountNumberInput = screen.getByLabelText(/^Account #$/i);
         const paymentTypeSelect = screen.getByLabelText(/^Payment Type$/i);
 
         expect(clientSelect).toHaveClass('Mui-disabled');
@@ -401,11 +439,11 @@ describe('EntitlementForm', () => {
       renderForm('create');
 
       await waitFor(() => {
-        expect(screen.getByLabelText(/^Per-Transaction Limit$/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/^Per Transaction Limit$/i)).toBeInTheDocument();
       });
 
       const user = userEvent.setup();
-      const input = screen.getByLabelText(/^Per-Transaction Limit$/i);
+      const input = screen.getByLabelText(/^Per Transaction Limit$/i);
 
       await user.type(input, '0');
       await user.tab();
@@ -419,11 +457,11 @@ describe('EntitlementForm', () => {
       renderForm('create');
 
       await waitFor(() => {
-        expect(screen.getByLabelText(/^Per-Transaction Limit$/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/^Per Transaction Limit$/i)).toBeInTheDocument();
       });
 
       const user = userEvent.setup();
-      const input = screen.getByLabelText(/^Per-Transaction Limit$/i);
+      const input = screen.getByLabelText(/^Per Transaction Limit$/i);
 
       await user.type(input, '25001');
       await user.tab();
@@ -437,11 +475,11 @@ describe('EntitlementForm', () => {
       renderForm('create');
 
       await waitFor(() => {
-        expect(screen.getByLabelText(/^Per-Transaction Limit$/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/^Per Transaction Limit$/i)).toBeInTheDocument();
       });
 
       const user = userEvent.setup();
-      const input = screen.getByLabelText(/^Per-Transaction Limit$/i);
+      const input = screen.getByLabelText(/^Per Transaction Limit$/i);
 
       await user.type(input, '100.123');
       await user.tab();
@@ -457,12 +495,12 @@ describe('EntitlementForm', () => {
       renderForm('create');
 
       await waitFor(() => {
-        expect(screen.getByLabelText(/^Per-Transaction Limit$/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/^Per Transaction Limit$/i)).toBeInTheDocument();
       });
 
       const user = userEvent.setup();
-      const perTxnInput = screen.getByLabelText(/^Per-Transaction Limit$/i);
-      const dailyInput = screen.getByLabelText(/^Daily Limit$/i);
+      const perTxnInput = screen.getByLabelText(/^Per Transaction Limit$/i);
+      const dailyInput = screen.getByLabelText(/^Daily Transaction Limit$/i);
 
       await user.type(perTxnInput, '1000');
       await user.type(dailyInput, '500');
@@ -481,11 +519,11 @@ describe('EntitlementForm', () => {
       renderForm('create');
 
       await waitFor(() => {
-        expect(screen.getByLabelText(/^Account Number$/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/^Account #$/i)).toBeInTheDocument();
       });
 
       const user = userEvent.setup();
-      const accountNumberInput = screen.getByLabelText(/^Account Number$/i);
+      const accountNumberInput = screen.getByLabelText(/^Account #$/i);
 
       await user.click(accountNumberInput);
       await user.tab();
@@ -561,7 +599,7 @@ describe('EntitlementForm', () => {
         const clientSelect = screen.getByLabelText(/^Client$/i);
         expect(clientSelect).toHaveClass('Mui-disabled');
 
-        const accountNumberInput = screen.getByLabelText(/^Account Number$/i) as HTMLInputElement;
+        const accountNumberInput = screen.getByLabelText(/^Account #$/i) as HTMLInputElement;
         expect(accountNumberInput.disabled).toBe(true);
       });
     });
@@ -572,11 +610,11 @@ describe('EntitlementForm', () => {
       renderForm('create');
 
       await waitFor(() => {
-        expect(screen.getByLabelText(/^Account Number$/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/^Account #$/i)).toBeInTheDocument();
       });
 
       const user = userEvent.setup();
-      const accountNumberInput = screen.getByLabelText(/^Account Number$/i);
+      const accountNumberInput = screen.getByLabelText(/^Account #$/i);
 
       await user.type(accountNumberInput, 'ABC123');
       await user.tab();
