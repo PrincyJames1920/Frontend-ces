@@ -72,11 +72,7 @@ export function EntitlementsDirectoryView() {
 
   const { data, isLoading, isFetching, isError, error, refetch } =
     useEntitlementsQuery(queryParams);
-  const {
-    data: allClients = [],
-    isError: isClientsError,
-    error: clientsError,
-  } = useClientsQuery();
+  const { data: allClients = [], isError: isClientsError, error: clientsError } = useClientsQuery();
 
   const clientsErrorMessage = isClientsError
     ? clientsError instanceof Error

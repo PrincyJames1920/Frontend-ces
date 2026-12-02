@@ -62,7 +62,12 @@ describe('CheckEntitlementModal (AC-041, US-004)', () => {
     const onClose = vi.fn();
 
     const { rerender } = render(
-      <CheckEntitlementModal open={true} accountNumber="1234" paymentType="RTP" onClose={onClose} />,
+      <CheckEntitlementModal
+        open={true}
+        accountNumber="1234"
+        paymentType="RTP"
+        onClose={onClose}
+      />,
     );
 
     await user.type(screen.getByLabelText(/amount/i), '250');
@@ -70,7 +75,12 @@ describe('CheckEntitlementModal (AC-041, US-004)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Check simulation available in EPIC-04');
 
     rerender(
-      <CheckEntitlementModal open={false} accountNumber="1234" paymentType="RTP" onClose={onClose} />,
+      <CheckEntitlementModal
+        open={false}
+        accountNumber="1234"
+        paymentType="RTP"
+        onClose={onClose}
+      />,
     );
     rerender(
       <CheckEntitlementModal
