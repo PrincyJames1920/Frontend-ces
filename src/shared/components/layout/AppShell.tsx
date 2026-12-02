@@ -21,8 +21,10 @@ export function AppShell() {
     const toastMessage = (location.state as LocationState)?.toast;
     if (toastMessage) {
       setSnackbar({ open: true, message: toastMessage });
+      // Clear the toast state from location to prevent it from showing again on navigation
+      window.history.replaceState({}, document.title, window.location.pathname);
     }
-  }, [location.state]);
+  }, [location]);
 
   return (
     <Box
