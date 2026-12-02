@@ -4,6 +4,7 @@ import { render, type RenderOptions } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthProvider } from '../features/auth/context/AuthContext';
+import { CheckEntitlementProvider } from '../features/entitlement-check/context/CheckEntitlementProvider';
 import { cesTheme } from '../shared/theme/theme';
 
 interface RenderWithProvidersOptions extends Omit<RenderOptions, 'wrapper'> {
@@ -28,7 +29,9 @@ export function renderWithProviders(
         <CssBaseline />
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
-            <MemoryRouter initialEntries={initialEntries}>{children}</MemoryRouter>
+            <MemoryRouter initialEntries={initialEntries}>
+              <CheckEntitlementProvider>{children}</CheckEntitlementProvider>
+            </MemoryRouter>
           </AuthProvider>
         </QueryClientProvider>
       </ThemeProvider>

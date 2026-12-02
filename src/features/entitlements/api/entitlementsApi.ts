@@ -58,8 +58,10 @@ export async function getDeployments(): Promise<DeploymentResponse[]> {
 /**
  * Fetches a single entitlement by ID from `GET /api/v1/entitlements/{id}`.
  */
-export function getEntitlementById(id: string): Promise<EntitlementResponse> {
-  return httpRequest<EntitlementResponse>(`/api/v1/entitlements/${id}`);
+export function getEntitlementById(id: string, signal?: AbortSignal): Promise<EntitlementResponse> {
+  return httpRequest<EntitlementResponse>(`/api/v1/entitlements/${encodeURIComponent(id)}`, {
+    signal,
+  });
 }
 
 /**
