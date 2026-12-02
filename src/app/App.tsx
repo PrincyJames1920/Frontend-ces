@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { LoginView } from '../features/auth/components/LoginView';
 import { ProtectedRoute } from '../features/auth/components/ProtectedRoute';
 import { AuthProvider, useAuth } from '../features/auth/context/AuthContext';
+import { EntitlementsDirectoryView } from '../features/entitlements/components/EntitlementsDirectoryView';
 import { AppShell } from '../shared/components/layout/AppShell';
 import { PlaceholderView } from '../shared/components/layout/PlaceholderView';
 import { cesTheme } from '../shared/theme/theme';
@@ -32,15 +33,7 @@ export function AppRoutes() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
-          <Route
-            path="/entitlements"
-            element={
-              <PlaceholderView
-                title="Entitlements"
-                description="Entitlements directory will be implemented in EPIC-02."
-              />
-            }
-          />
+          <Route path="/entitlements" element={<EntitlementsDirectoryView />} />
           <Route
             path="/entitlements/new"
             element={
