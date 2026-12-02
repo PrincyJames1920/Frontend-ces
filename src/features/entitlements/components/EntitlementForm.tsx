@@ -459,7 +459,7 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
                     id="channel-select"
                     {...field}
                     label="Channel"
-                    disabled={!clientValue}
+                    disabled={!clientValue && mode === 'create'}
                     inputRef={(ref) => {
                       if (errors.channel && !firstInvalidFieldRef.current) {
                         firstInvalidFieldRef.current = ref;
