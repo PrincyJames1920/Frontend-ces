@@ -25,6 +25,7 @@ import {
 } from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { CES_TOKENS } from '../../../shared/theme/theme';
+import { CheckEntitlementModal } from '../../entitlement-check/components/CheckEntitlementModal';
 import {
   getClients,
   getDeployments,
@@ -105,6 +106,8 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
   const [clients, setClients] = useState<ClientResponse[] | null>(null);
   const [deployments, setDeployments] = useState<DeploymentResponse[] | null>(null);
   const [loadingError, setLoadingError] = useState<string | null>(null);
+  const [isLoadingEntitlement, setIsLoadingEntitlement] = useState(false);
+  const [checkModalOpen, setCheckModalOpen] = useState(false);
   const [submitError, setSubmitError] = useState<{
     type: 'validation' | 'duplicate' | 'server';
     code?: string;
@@ -115,7 +118,7 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
     control,
     handleSubmit,
     watch,
-    formState: { errors, isSubmitting, isLoading },
+    formState: { errors, isSubmitting },
     reset,
     setValue,
     setError,
@@ -130,7 +133,7 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
       productEligibility: [],
       perTxnLimit: '',
       dailyLimit: '',
-      deploymentId: null,
+      deploymentId: '',
     },
   });
 
@@ -140,6 +143,7 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
   // Load clients and deployments on mount
   useEffect(() => {
     const loadData = async () => {
+      setIsLoadingEntitlement(true);
       try {
         const [clientsData, deploymentsData] = await Promise.all([getClients(), getDeployments()]);
         setClients(clientsData);
@@ -150,9 +154,7 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
           const entitlement = await getEntitlementById(entitlementId);
 
           // Find the clientId that matches the returned client name
-          const matchingClient = clientsData?.find(
-            (c) => c.clientName === entitlement.client,
-          );
+          const matchingClient = clientsData?.find((c) => c.clientName === entitlement.client);
 
           // Prefill form with entitlement data
           reset({
@@ -169,11 +171,15 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Failed to load form data';
         setLoadingError(message);
+        console.error('Error loading entitlement form data:', err);
+      } finally {
+        setIsLoadingEntitlement(false);
       }
     };
 
     loadData();
-  }, [mode, entitlementId, reset]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, entitlementId]);
 
   // Filter channels based on selected client
   const selectedClient = clients?.find((c) => c.clientId === clientValue);
@@ -255,7 +261,7 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
     }
   };
 
-  if (isLoading) {
+  if (isLoadingEntitlement) {
     return (
       <Container maxWidth="md" sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
         <CircularProgress />
@@ -290,7 +296,15 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
       </Typography>
 
       {/* Breadcrumb with Check Button */}
-      <Box sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 1, justifyContent: 'space-between' }}>
+      <Box
+        sx={{
+          mb: 3,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1,
+          justifyContent: 'space-between',
+        }}
+      >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Link
             component="button"
@@ -312,7 +326,7 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
             {pageTitle}
           </Typography>
         </Box>
-        
+
         {/* Check Button for Edit Mode - on breadcrumb row */}
         {isEditing && (
           <Button
@@ -326,8 +340,7 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
               />
             }
             onClick={() => {
-              // Open CheckEntitlementModal here
-              // This will be implemented when modal integration is needed
+              setCheckModalOpen(true);
             }}
             sx={{
               color: '#0B7A07',
@@ -694,6 +707,16 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
           </Button>
         </Box>
       </Card>
+
+      {/* Check Entitlement Modal */}
+      {isEditing && (
+        <CheckEntitlementModal
+          open={checkModalOpen}
+          accountNumber={watch('accountNumber')}
+          paymentType="RTP"
+          onClose={() => setCheckModalOpen(false)}
+        />
+      )}
     </Container>
   );
 }
