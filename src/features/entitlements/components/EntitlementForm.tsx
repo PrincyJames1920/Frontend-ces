@@ -276,41 +276,72 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
 
   return (
     <Container maxWidth="md" sx={{ py: 3 }}>
-      {/* Breadcrumb */}
-      <Box sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
-        <Link
-          component="button"
-          variant="body2"
-          onClick={() => navigate('/entitlements')}
-          sx={{
-            color: CES_TOKENS.brandPrimary,
-            textDecoration: 'none',
-            cursor: 'pointer',
-            '&:hover': { textDecoration: 'underline' },
-          }}
-        >
-          Entitlements
-        </Link>
-        <Typography variant="body2" sx={{ color: CES_TOKENS.textMuted }}>
-          ›
-        </Typography>
-        <Typography variant="body2" sx={{ color: CES_TOKENS.textPrimary }}>
-          {pageTitle}
-        </Typography>
-      </Box>
-
       {/* Page Title */}
       <Typography
         variant="h1"
         sx={{
           fontSize: '24px',
           fontWeight: 700,
-          mb: 3,
+          mb: 2,
           color: CES_TOKENS.textPrimary,
         }}
       >
         {pageTitle}
       </Typography>
+
+      {/* Breadcrumb with Check Button */}
+      <Box sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 1, justifyContent: 'space-between' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Link
+            component="button"
+            variant="body2"
+            onClick={() => navigate('/entitlements')}
+            sx={{
+              color: CES_TOKENS.brandPrimary,
+              textDecoration: 'none',
+              cursor: 'pointer',
+              '&:hover': { textDecoration: 'underline' },
+            }}
+          >
+            Entitlements
+          </Link>
+          <Typography variant="body2" sx={{ color: CES_TOKENS.textMuted }}>
+            ›
+          </Typography>
+          <Typography variant="body2" sx={{ color: CES_TOKENS.textPrimary }}>
+            {pageTitle}
+          </Typography>
+        </Box>
+        
+        {/* Check Button for Edit Mode - on breadcrumb row */}
+        {isEditing && (
+          <Button
+            type="button"
+            startIcon={
+              <CheckCircleIcon
+                sx={{
+                  color: '#0B7A07',
+                  fontSize: '20px',
+                }}
+              />
+            }
+            onClick={() => {
+              // Open CheckEntitlementModal here
+              // This will be implemented when modal integration is needed
+            }}
+            sx={{
+              color: '#0B7A07',
+              fontWeight: 600,
+              textTransform: 'capitalize',
+              '&:hover': {
+                backgroundColor: 'rgba(11, 122, 7, 0.08)',
+              },
+            }}
+          >
+            Check
+          </Button>
+        )}
+      </Box>
 
       {/* Duplicate Error Banner */}
       {submitError?.type === 'duplicate' && (
@@ -615,35 +646,8 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
             gap: 2,
             justifyContent: 'flex-end',
             alignItems: 'center',
-            position: 'relative',
           }}
         >
-          {/* Check Button for Edit Mode */}
-          {isEditing && (
-            <Box sx={{ position: 'absolute', top: 0, right: 0 }}>
-              <Button
-                variant="text"
-                startIcon={
-                  <CheckCircleIcon
-                    sx={{
-                      color: '#0B7A07',
-                      fontSize: '24px',
-                    }}
-                  />
-                }
-                sx={{
-                  color: '#0B7A07',
-                  fontWeight: 600,
-                  '&:hover': {
-                    backgroundColor: 'rgba(11, 122, 7, 0.08)',
-                  },
-                }}
-              >
-                Check
-              </Button>
-            </Box>
-          )}
-
           {/* Cancel Button */}
           <Button
             type="button"
