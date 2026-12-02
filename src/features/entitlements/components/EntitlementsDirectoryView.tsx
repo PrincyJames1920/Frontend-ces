@@ -85,7 +85,10 @@ export function EntitlementsDirectoryView() {
     if (held.length === 0) {
       return [];
     }
-    return allClients.filter((c) => held.includes(c.clientName) || held.includes(c.clientId));
+    return allClients.filter(
+      (c) =>
+        (c.clientName && held.includes(c.clientName)) || (c.clientId && held.includes(c.clientId)),
+    );
   }, [allClients, user?.heldClients]);
 
   const hasActiveFilters = Boolean(filters.client || filters.channel || filters.paymentType);

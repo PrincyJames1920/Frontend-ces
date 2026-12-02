@@ -6,8 +6,11 @@ import type {
 } from '../features/auth/types/auth.types';
 import type {
   ClientResponse,
+  CreateEntitlementRequest,
+  DeploymentResponse,
   EntitlementResponse,
   PagedEntitlementResponse,
+  UpdateEntitlementRequest,
 } from '../features/entitlements/types/entitlement.types';
 
 export const mockBankUser: UserProfile = {
@@ -35,6 +38,17 @@ export const mockClients: ClientResponse[] = [
   },
 ];
 
+export const mockDeployments: DeploymentResponse[] = [
+  {
+    deploymentId: 'D1234',
+    name: 'Production',
+  },
+  {
+    deploymentId: 'D5678',
+    name: 'Staging',
+  },
+];
+
 export const mockEntitlements: EntitlementResponse[] = [
   {
     id: '1234-RTP',
@@ -57,6 +71,28 @@ export const mockEntitlements: EntitlementResponse[] = [
     perTxnLimit: 20000,
     dailyLimit: 750000,
     deploymentId: 'D1234',
+  },
+  {
+    id: '7777-RTP',
+    client: 'SoftPro',
+    accountNumber: '7777',
+    channel: 'SoftPro',
+    productEligibility: ['RTP-Send'],
+    paymentType: 'RTP',
+    perTxnLimit: 15000,
+    dailyLimit: 500000,
+    deploymentId: 'D5678',
+  },
+  {
+    id: '8765-RTP',
+    client: 'Qualia',
+    accountNumber: '8765',
+    channel: 'Qualia Shield',
+    productEligibility: ['RTP-Receive'],
+    paymentType: 'RTP',
+    perTxnLimit: 10000,
+    dailyLimit: 300000,
+    deploymentId: null,
   },
   {
     id: '8901-RTP',
@@ -112,6 +148,8 @@ function sortEntitlements(
     return String(va).localeCompare(String(vb)) * multiplier;
   });
 }
+
+const createdEntitlements: EntitlementResponse[] = [...mockEntitlements];
 
 export const handlers = [
   http.get('/api/v1/auth/config', () => {
@@ -174,6 +212,116 @@ export const handlers = [
     return HttpResponse.json(mockClients);
   }),
 
+  http.get('/api/v1/ref/deployments', () => {
+    return HttpResponse.json(mockDeployments);
+  }),
+
+  http.get('/api/v1/entitlements/:id', ({ params }) => {
+    const { id } = params;
+    const entitlement = createdEntitlements.find((e) => e.id === id);
+    if (!entitlement) {
+      return HttpResponse.json(
+        {
+          type: 'about:blank',
+          title: 'Not Found',
+          status: 404,
+          detail: 'Entitlement not found',
+          code: 'NOT_FOUND',
+        },
+        { status: 404 },
+      );
+    }
+    return HttpResponse.json(entitlement);
+  }),
+
+  http.post('/api/v1/entitlements', async ({ request }) => {
+    const payload = (await request.json()) as CreateEntitlementRequest;
+
+    if (!payload.client || !payload.accountNumber || !payload.channel) {
+      return HttpResponse.json(
+        {
+          type: 'about:blank',
+          title: 'Validation Error',
+          status: 400,
+          detail: 'Validation failed',
+          code: 'VALIDATION_ERROR',
+          errors: [
+            {
+              field: payload.client ? 'other' : 'client',
+              message: payload.client ? 'Other field' : 'client is required',
+            },
+          ],
+        },
+        { status: 400 },
+      );
+    }
+
+    // Check for duplicate: same accountNumber + paymentType
+    const duplicate = createdEntitlements.find(
+      (e) => e.accountNumber === payload.accountNumber && e.paymentType === 'RTP',
+    );
+    if (duplicate) {
+      return HttpResponse.json(
+        {
+          type: 'about:blank',
+          title: 'Conflict',
+          status: 409,
+          detail: 'An entitlement already exists for this Account and Payment Type.',
+          code: 'DUPLICATE_ENTITLEMENT',
+        },
+        { status: 409 },
+      );
+    }
+
+    const newId = `${payload.accountNumber}-RTP`;
+    const created: EntitlementResponse = {
+      id: newId,
+      client: payload.client,
+      accountNumber: payload.accountNumber,
+      channel: payload.channel,
+      productEligibility: payload.productEligibility,
+      paymentType: 'RTP',
+      perTxnLimit: payload.perTxnLimit,
+      dailyLimit: payload.dailyLimit,
+      deploymentId: payload.deploymentId || null,
+    };
+    createdEntitlements.push(created);
+    return HttpResponse.json(created, { status: 201 });
+  }),
+
+  http.put('/api/v1/entitlements/:id', async ({ params, request }) => {
+    const { id } = params;
+    const payload = (await request.json()) as UpdateEntitlementRequest & Record<string, unknown>;
+
+    const existingIndex = createdEntitlements.findIndex((e) => e.id === id);
+    if (existingIndex === -1) {
+      return HttpResponse.json(
+        {
+          type: 'about:blank',
+          title: 'Not Found',
+          status: 404,
+          detail: 'Entitlement not found',
+          code: 'NOT_FOUND',
+        },
+        { status: 404 },
+      );
+    }
+
+    const existing = createdEntitlements[existingIndex];
+    const updated: EntitlementResponse = {
+      ...existing,
+      channel: payload.channel ?? existing.channel,
+      productEligibility: payload.productEligibility ?? existing.productEligibility,
+      perTxnLimit: payload.perTxnLimit ?? existing.perTxnLimit,
+      dailyLimit: payload.dailyLimit ?? existing.dailyLimit,
+      deploymentId:
+        'deploymentId' in payload ? (payload.deploymentId ?? null) : existing.deploymentId,
+    };
+
+    createdEntitlements[existingIndex] = updated;
+    return HttpResponse.json(updated);
+  }),
+
   http.get('/api/v1/entitlements', ({ request }) => {
     const url = new URL(request.url);
     const search = url.searchParams.get('search')?.trim().toLowerCase() ?? '';
@@ -184,7 +332,7 @@ export const handlers = [
     const page = Number(url.searchParams.get('page') ?? '0');
     const size = Number(url.searchParams.get('size') ?? '10');
 
-    let filtered = mockEntitlements.filter((item) => {
+    let filtered = createdEntitlements.filter((item) => {
       if (
         search &&
         !item.accountNumber.toLowerCase().includes(search) &&

@@ -22,7 +22,35 @@ export type EntitlementSortField =
 export type SortDirection = 'asc' | 'desc';
 
 /**
- * Entitlement record returned by `/api/v1/entitlements`.
+ * Request DTO for creating a new entitlement with all mandatory fields.
+ * Maps to backend CreateEntitlementRequest.
+ */
+export interface CreateEntitlementRequest {
+  client: string;
+  accountNumber: string;
+  channel: string;
+  productEligibility: string[];
+  paymentType: PaymentType;
+  perTxnLimit: number;
+  dailyLimit: number;
+  deploymentId?: string;
+}
+
+/**
+ * Request DTO for updating an existing entitlement with mutable fields only.
+ * Maps to backend UpdateEntitlementRequest.
+ * Excludes: client, accountNumber, paymentType.
+ */
+export interface UpdateEntitlementRequest {
+  channel?: string;
+  productEligibility?: string[];
+  perTxnLimit?: number;
+  dailyLimit?: number;
+  deploymentId?: string;
+}
+
+/**
+ * Entitlement record returned by `/api/v1/entitlements` and `/api/v1/entitlements/{id}`.
  */
 export interface EntitlementResponse {
   id: string;
@@ -51,9 +79,17 @@ export interface PagedEntitlementResponse {
  * Client reference organization and its originating channels from `GET /api/v1/ref/clients`.
  */
 export interface ClientResponse {
-  clientId: string;
-  clientName: string;
+  clientId?: string;
+  clientName?: string;
   channels: string[];
+}
+
+/**
+ * Deployment target reference returned by `GET /api/v1/ref/deployments`.
+ */
+export interface DeploymentResponse {
+  deploymentId: string | null;
+  name: string;
 }
 
 /**
