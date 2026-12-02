@@ -14,8 +14,9 @@ describe('formatCurrency (AD-3, UI-04, US-004)', () => {
     expect(formatCurrency(2500.05)).toBe('$2,500.05');
   });
 
-  it('returns $0 for non-finite inputs', () => {
+  it('returns $0 for non-finite inputs and negative zero-rounding values', () => {
     expect(formatCurrency(Number.NaN)).toBe('$0');
     expect(formatCurrency(Number.POSITIVE_INFINITY)).toBe('$0');
+    expect(formatCurrency(-0.001)).toBe('$0');
   });
 });

@@ -121,8 +121,9 @@ describe('EntitlementsDirectoryView (US-004)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Directory service unavailable');
   });
 
-  it('AC-034 (US-004): filter popover scopes Clients to heldClients, cascades Channels, and supports Apply and Clear Filters', async () => {
+  it('AC-034 (US-004): filter popover scopes Clients to heldClients, cascades Channels, sends channel & paymentType params, and Clear Filters closes popover', async () => {
     const user = userEvent.setup();
+    const capturedQueries: URLSearchParams[] = [];
 
     server.use(
       http.get('/api/v1/auth/me', () => {
@@ -130,6 +131,26 @@ describe('EntitlementsDirectoryView (US-004)', () => {
           ...mockBankUser,
           heldClients: ['Qualia'],
         });
+      }),
+      http.get('/api/v1/entitlements', ({ request }) => {
+        const url = new URL(request.url);
+        capturedQueries.push(url.searchParams);
+        const client = url.searchParams.get('client') ?? '';
+        const channel = url.searchParams.get('channel') ?? '';
+        const paymentType = url.searchParams.get('paymentType') ?? '';
+        const filtered = mockEntitlements.filter(
+          (e) =>
+            (!client || e.client === client) &&
+            (!channel || e.channel === channel) &&
+            (!paymentType || e.paymentType === paymentType),
+        );
+        return HttpResponse.json({
+          content: filtered,
+          totalElements: filtered.length,
+          totalPages: 1,
+          number: 0,
+          size: 10,
+        } satisfies PagedEntitlementResponse);
       }),
     );
 
@@ -168,15 +189,43 @@ describe('EntitlementsDirectoryView (US-004)', () => {
     await user.click(screen.getByRole('button', { name: 'Apply' }));
 
     await waitFor(() => {
-      expect(screen.queryByText('8901')).not.toBeInTheDocument();
+      expect(
+        capturedQueries.some(
+          (q) =>
+            q.get('client') === 'Qualia' &&
+            q.get('channel') === 'Qualia Shield' &&
+            q.get('paymentType') === 'RTP',
+        ),
+      ).toBe(true);
     });
+    expect(screen.queryByText('8901')).not.toBeInTheDocument();
     expect(screen.getByText('1234')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /filters/i }));
     await user.click(screen.getByRole('button', { name: 'Clear Filters' }));
-    await user.click(screen.getByRole('button', { name: 'Apply' }));
 
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument(),
+    );
     expect(await screen.findByText('8901')).toBeInTheDocument();
+  });
+
+  it('AC-034 (US-004): shows inline error inside FilterPopover when /api/v1/ref/clients fails', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('/api/v1/ref/clients', () => {
+        return HttpResponse.json(
+          { title: 'Error', status: 500, detail: 'Clients unavailable', code: 'INTERNAL_ERROR' },
+          { status: 500 },
+        );
+      }),
+    );
+
+    renderDirectory();
+    await screen.findByText('1234');
+
+    await user.click(screen.getByRole('button', { name: /filters/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Clients unavailable');
   });
 
   it('AC-037 (US-004): toggles two-state column sorting without a third unsorted state', async () => {
@@ -244,10 +293,17 @@ describe('EntitlementsDirectoryView (US-004)', () => {
     expect(requestedPages).toContain('1');
   });
 
-  it('AC-039 (US-004): renders empty state and Clear all filters resets search and filters', async () => {
+  it('AC-039 (US-004): renders empty state and Clear all filters resets both search and applied popover filters', async () => {
     const user = userEvent.setup();
     renderDirectory();
     await screen.findByText('1234');
+
+    await user.click(screen.getByRole('button', { name: /filters/i }));
+    await user.click(screen.getByLabelText('Client'));
+    const listbox = await screen.findByRole('listbox');
+    await user.click(within(listbox).getByRole('option', { name: 'Qualia' }));
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+    await waitFor(() => expect(screen.queryByText('8901')).not.toBeInTheDocument());
 
     const searchInput = screen.getByPlaceholderText('Search account or client');
     await user.type(searchInput, 'NO_MATCH{Enter}');
@@ -256,7 +312,41 @@ describe('EntitlementsDirectoryView (US-004)', () => {
     await user.click(screen.getByRole('button', { name: 'Clear all filters' }));
 
     expect(await screen.findByText('1234')).toBeInTheDocument();
+    expect(screen.getByText('8901')).toBeInTheDocument();
     expect(searchInput).toHaveValue('');
+  });
+
+  it('AC-033 (US-004): suppresses table when initial load fails and retries on Retry click', async () => {
+    const user = userEvent.setup();
+    let shouldFail = true;
+
+    server.use(
+      http.get('/api/v1/entitlements', () => {
+        if (shouldFail) {
+          return HttpResponse.json(
+            { title: 'Error', status: 500, detail: 'Initial load failed', code: 'INTERNAL_ERROR' },
+            { status: 500 },
+          );
+        }
+        return HttpResponse.json({
+          content: mockEntitlements,
+          totalElements: mockEntitlements.length,
+          totalPages: 1,
+          number: 0,
+          size: 10,
+        } satisfies PagedEntitlementResponse);
+      }),
+    );
+
+    renderDirectory();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Initial load failed');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByText('No entitlements found')).not.toBeInTheDocument();
+
+    shouldFail = false;
+    await user.click(within(alert).getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('1234')).toBeInTheDocument();
   });
 
   it('AC-040 (US-004): clicking Edit icon navigates to /entitlements/1234-RTP/edit', async () => {

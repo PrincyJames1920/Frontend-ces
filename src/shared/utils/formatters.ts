@@ -11,11 +11,12 @@ export function formatCurrency(amount: number): string {
   }
   const cents = Math.round(amount * 100);
   const hasCents = cents % 100 !== 0;
+  const normalized = cents === 0 ? 0 : cents / 100;
 
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
     minimumFractionDigits: hasCents ? 2 : 0,
     maximumFractionDigits: 2,
-  }).format(cents / 100);
+  }).format(normalized);
 }

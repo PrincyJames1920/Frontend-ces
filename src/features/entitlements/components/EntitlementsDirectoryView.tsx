@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useMemo, useState, type KeyboardEvent } from 'react';
 import FilterListRoundedIcon from '@mui/icons-material/FilterListRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import {
@@ -49,8 +49,8 @@ export function EntitlementsDirectoryView() {
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const [page, setPage] = useState(0);
 
-  const [filterOpen, setFilterOpen] = useState(false);
-  const filterButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [filterAnchorEl, setFilterAnchorEl] = useState<HTMLElement | null>(null);
+  const filterOpen = Boolean(filterAnchorEl);
 
   const [checkTarget, setCheckTarget] = useState<{
     accountNumber: string;
@@ -70,8 +70,19 @@ export function EntitlementsDirectoryView() {
     [appliedSearch, filters, sortField, sortDirection, page],
   );
 
-  const { data, isLoading, isFetching, isError, error } = useEntitlementsQuery(queryParams);
-  const { data: allClients = [] } = useClientsQuery();
+  const { data, isLoading, isFetching, isError, error, refetch } =
+    useEntitlementsQuery(queryParams);
+  const {
+    data: allClients = [],
+    isError: isClientsError,
+    error: clientsError,
+  } = useClientsQuery();
+
+  const clientsErrorMessage = isClientsError
+    ? clientsError instanceof Error
+      ? clientsError.message
+      : 'Failed to load clients'
+    : null;
 
   const heldClientsList = useMemo(() => {
     const held = user?.heldClients ?? [];
@@ -200,12 +211,11 @@ export function EntitlementsDirectoryView() {
           />
 
           <IconButton
-            ref={filterButtonRef}
             type="button"
             aria-label="Filters"
             aria-haspopup="dialog"
             aria-expanded={filterOpen}
-            onClick={() => setFilterOpen((prev) => !prev)}
+            onClick={(e) => setFilterAnchorEl((prev) => (prev ? null : e.currentTarget))}
             sx={{
               width: 36,
               height: 36,
@@ -225,36 +235,49 @@ export function EntitlementsDirectoryView() {
         </Box>
 
         {isError && (
-          <Alert severity="error" sx={{ m: 2 }}>
+          <Alert
+            severity="error"
+            sx={{ m: 2 }}
+            action={
+              <Button color="inherit" size="small" onClick={() => void refetch()}>
+                Retry
+              </Button>
+            }
+          >
             {error instanceof Error ? error.message : 'Failed to load entitlements'}
           </Alert>
         )}
 
-        <EntitlementTable
-          rows={data?.content ?? []}
-          isLoading={isLoading}
-          isFetching={isFetching}
-          sortField={sortField}
-          sortDirection={sortDirection}
-          onSortChange={handleSortChange}
-          onEdit={handleEdit}
-          onCheck={handleCheck}
-          onClearAllFilters={handleClearAllFilters}
-        />
+        {!(isError && !data) && (
+          <>
+            <EntitlementTable
+              rows={data?.content ?? []}
+              isLoading={isLoading}
+              isFetching={isFetching}
+              sortField={sortField}
+              sortDirection={sortDirection}
+              onSortChange={handleSortChange}
+              onEdit={handleEdit}
+              onCheck={handleCheck}
+              onClearAllFilters={handleClearAllFilters}
+            />
 
-        <DirectoryPagination
-          page={data?.number ?? page}
-          totalPages={data?.totalPages ?? 0}
-          onPageChange={setPage}
-        />
+            <DirectoryPagination
+              page={page}
+              totalPages={data?.totalPages ?? 0}
+              onPageChange={setPage}
+            />
+          </>
+        )}
       </Card>
 
       <FilterPopover
         open={filterOpen}
-        anchorEl={filterButtonRef.current}
+        anchorEl={filterAnchorEl}
         clients={heldClientsList}
+        clientsError={clientsErrorMessage}
         appliedFilters={filters}
-        onClose={() => setFilterOpen(false)}
+        onClose={() => setFilterAnchorEl(null)}
         onApply={handleApplyFilters}
         onClear={handleClearPopoverFilters}
       />

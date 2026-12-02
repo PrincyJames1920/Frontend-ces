@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Alert,
   Box,
   Button,
   Divider,
@@ -29,6 +30,7 @@ export interface FilterPopoverProps {
   open: boolean;
   anchorEl: HTMLElement | null;
   clients: ClientResponse[];
+  clientsError?: string | null;
   appliedFilters: DirectoryFilters;
   onClose: () => void;
   onApply: (filters: DirectoryFilters) => void;
@@ -49,6 +51,7 @@ export function FilterPopover({
   open,
   anchorEl,
   clients,
+  clientsError,
   appliedFilters,
   onClose,
   onApply,
@@ -89,12 +92,17 @@ export function FilterPopover({
   function handleClear() {
     setDraft(EMPTY_FILTERS);
     onClear();
+    onClose();
   }
 
   function handleApply() {
     onApply(draft);
     onClose();
   }
+
+  const safeClientValue = clients.some((c) => c.clientName === draft.client) ? draft.client : '';
+  const safeChannelValue = availableChannels.includes(draft.channel) ? draft.channel : '';
+  const safePaymentTypeValue = draft.paymentType === 'RTP' ? 'RTP' : '';
 
   return (
     <Popover
@@ -122,6 +130,12 @@ export function FilterPopover({
       </Typography>
       <Divider sx={{ mb: 2 }} />
 
+      {clientsError && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {clientsError}
+        </Alert>
+      )}
+
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <FormControl fullWidth size="small">
           <InputLabel id="filter-client-label" shrink>
@@ -132,7 +146,7 @@ export function FilterPopover({
             id="filter-client-select"
             label="Client"
             displayEmpty
-            value={draft.client}
+            value={safeClientValue}
             onChange={(e) => handleClientChange(e.target.value)}
           >
             <MenuItem value="">All Clients</MenuItem>
@@ -153,7 +167,7 @@ export function FilterPopover({
             id="filter-channel-select"
             label="Channel"
             displayEmpty
-            value={draft.channel}
+            value={safeChannelValue}
             onChange={(e) => setDraft((prev) => ({ ...prev, channel: e.target.value }))}
           >
             <MenuItem value="">All Channels</MenuItem>
@@ -174,7 +188,7 @@ export function FilterPopover({
             id="filter-payment-type-select"
             label="Payment Type"
             displayEmpty
-            value={draft.paymentType}
+            value={safePaymentTypeValue}
             onChange={(e) => setDraft((prev) => ({ ...prev, paymentType: e.target.value }))}
           >
             <MenuItem value="">All</MenuItem>

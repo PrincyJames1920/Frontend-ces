@@ -56,4 +56,34 @@ describe('CheckEntitlementModal (AC-041, US-004)', () => {
     await user.click(screen.getByRole('button', { name: /close/i }));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+
+  it('AC-041 (US-004): resets Account #, Payment Type, Amount, and EPIC-04 notice when reopened for another row', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    const { rerender } = render(
+      <CheckEntitlementModal open={true} accountNumber="1234" paymentType="RTP" onClose={onClose} />,
+    );
+
+    await user.type(screen.getByLabelText(/amount/i), '250');
+    await user.click(screen.getByRole('button', { name: /^check$/i }));
+    expect(screen.getByRole('status')).toHaveTextContent('Check simulation available in EPIC-04');
+
+    rerender(
+      <CheckEntitlementModal open={false} accountNumber="1234" paymentType="RTP" onClose={onClose} />,
+    );
+    rerender(
+      <CheckEntitlementModal
+        open={true}
+        accountNumber="8901"
+        paymentType="FEDNOW"
+        onClose={onClose}
+      />,
+    );
+
+    expect(screen.getByLabelText(/account #/i)).toHaveValue('8901');
+    expect(screen.getByLabelText(/payment type/i)).toHaveValue('FEDNOW');
+    expect(screen.getByLabelText(/amount/i)).toHaveValue('');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
 });

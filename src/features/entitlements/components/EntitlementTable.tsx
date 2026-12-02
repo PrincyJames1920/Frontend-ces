@@ -156,21 +156,25 @@ export function EntitlementTable({
                 <TableCell>{row.accountNumber}</TableCell>
                 <TableCell>{row.channel}</TableCell>
                 <TableCell>
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                    {row.productEligibility.map((product) => (
-                      <Chip
-                        key={product}
-                        label={product}
-                        size="small"
-                        sx={{
-                          backgroundColor: CES_TOKENS.brandPrimarySubtle,
-                          color: CES_TOKENS.brandPrimary,
-                          fontWeight: 500,
-                          fontSize: '0.75rem',
-                        }}
-                      />
-                    ))}
-                  </Box>
+                  {row.productEligibility.length > 0 ? (
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                      {row.productEligibility.map((product, index) => (
+                        <Chip
+                          key={`${product}-${index}`}
+                          label={product}
+                          size="small"
+                          sx={{
+                            backgroundColor: CES_TOKENS.brandPrimarySubtle,
+                            color: CES_TOKENS.brandPrimary,
+                            fontWeight: 500,
+                            fontSize: '0.75rem',
+                          }}
+                        />
+                      ))}
+                    </Box>
+                  ) : (
+                    '—'
+                  )}
                 </TableCell>
                 <TableCell>{row.paymentType}</TableCell>
                 <TableCell>{formatCurrency(row.perTxnLimit)}</TableCell>

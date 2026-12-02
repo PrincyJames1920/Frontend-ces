@@ -20,6 +20,8 @@ export function DirectoryPagination({ page, totalPages, onPageChange }: Director
     return null;
   }
 
+  const safePage = Math.max(0, Math.min(page, totalPages - 1));
+
   return (
     <Box
       sx={{
@@ -32,7 +34,7 @@ export function DirectoryPagination({ page, totalPages, onPageChange }: Director
     >
       <Pagination
         count={totalPages}
-        page={page + 1}
+        page={safePage + 1}
         onChange={(_, value) => onPageChange(value - 1)}
         shape="rounded"
         color="primary"
