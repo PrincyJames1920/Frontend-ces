@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest';
+import { formatCurrency } from './formatters';
+
+describe('formatCurrency (AD-3, UI-04, US-004)', () => {
+  it('formats whole dollar amounts with thousands separators and no zero cents', () => {
+    expect(formatCurrency(25000)).toBe('$25,000');
+    expect(formatCurrency(250000)).toBe('$250,000');
+    expect(formatCurrency(2500)).toBe('$2,500');
+    expect(formatCurrency(0)).toBe('$0');
+  });
+
+  it('formats fractional dollar amounts with two decimal places', () => {
+    expect(formatCurrency(25000.5)).toBe('$25,000.50');
+    expect(formatCurrency(2500.05)).toBe('$2,500.05');
+  });
+
+  it('returns $0 for non-finite inputs and negative zero-rounding values', () => {
+    expect(formatCurrency(Number.NaN)).toBe('$0');
+    expect(formatCurrency(Number.POSITIVE_INFINITY)).toBe('$0');
+    expect(formatCurrency(-0.001)).toBe('$0');
+  });
+});
