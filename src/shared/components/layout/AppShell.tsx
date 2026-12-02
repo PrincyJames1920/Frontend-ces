@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Box, Snackbar } from '@mui/material';
 import { Outlet, useLocation } from 'react-router-dom';
+import { CheckEntitlementProvider } from '../../../features/entitlement-check/context/CheckEntitlementProvider';
 import { CES_TOKENS } from '../../theme/theme';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
@@ -27,63 +28,65 @@ export function AppShell() {
   }, [location]);
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        minHeight: '100vh',
-        backgroundColor: CES_TOKENS.canvasBackground,
-      }}
-    >
-      <Sidebar />
-
+    <CheckEntitlementProvider>
       <Box
         sx={{
-          flexGrow: 1,
-          minWidth: 0,
           display: 'flex',
-          flexDirection: 'column',
+          minHeight: '100vh',
+          backgroundColor: CES_TOKENS.canvasBackground,
         }}
       >
-        <TopBar onShowComingSoon={() => setComingSoonOpen(true)} />
+        <Sidebar />
 
-        <Box component="main" sx={{ flexGrow: 1, p: 3 }}>
-          <Outlet />
-        </Box>
-      </Box>
-
-      <Snackbar
-        open={comingSoonOpen}
-        autoHideDuration={3000}
-        onClose={() => setComingSoonOpen(false)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-      >
-        <Alert
-          severity="info"
-          variant="filled"
-          onClose={() => setComingSoonOpen(false)}
-          sx={{ backgroundColor: CES_TOKENS.brandPrimary }}
+        <Box
+          sx={{
+            flexGrow: 1,
+            minWidth: 0,
+            display: 'flex',
+            flexDirection: 'column',
+          }}
         >
-          Coming soon
-        </Alert>
-      </Snackbar>
+          <TopBar onShowComingSoon={() => setComingSoonOpen(true)} />
 
-      {snackbar && (
+          <Box component="main" sx={{ flexGrow: 1, p: 3 }}>
+            <Outlet />
+          </Box>
+        </Box>
+
         <Snackbar
-          open={snackbar.open}
+          open={comingSoonOpen}
           autoHideDuration={3000}
-          onClose={() => setSnackbar(null)}
+          onClose={() => setComingSoonOpen(false)}
           anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         >
           <Alert
-            severity="success"
+            severity="info"
             variant="filled"
-            onClose={() => setSnackbar(null)}
-            sx={{ backgroundColor: '#0B7A07' }}
+            onClose={() => setComingSoonOpen(false)}
+            sx={{ backgroundColor: CES_TOKENS.brandPrimary }}
           >
-            {snackbar.message}
+            Coming soon
           </Alert>
         </Snackbar>
-      )}
-    </Box>
+
+        {snackbar && (
+          <Snackbar
+            open={snackbar.open}
+            autoHideDuration={3000}
+            onClose={() => setSnackbar(null)}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          >
+            <Alert
+              severity="success"
+              variant="filled"
+              onClose={() => setSnackbar(null)}
+              sx={{ backgroundColor: '#0B7A07' }}
+            >
+              {snackbar.message}
+            </Alert>
+          </Snackbar>
+        )}
+      </Box>
+    </CheckEntitlementProvider>
   );
 }

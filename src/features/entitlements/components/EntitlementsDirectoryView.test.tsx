@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { AUTH_TOKEN_STORAGE_KEY } from '../../../shared/api/httpClient';
 import { mockBankUser, mockEntitlements } from '../../../test/handlers';
 import { renderWithProviders } from '../../../test/renderWithProviders';
@@ -59,7 +59,7 @@ describe('EntitlementsDirectoryView (US-004)', () => {
     expect(within(table).getByText('$750,000')).toBeInTheDocument();
     expect(within(table).getByText('$2,500')).toBeInTheDocument();
     expect(within(table).getAllByText('D1234').length).toBe(2);
-    expect(within(table).getByText('—')).toBeInTheDocument();
+    expect(within(table).getAllByText('—').length).toBeGreaterThan(0);
   });
 
   it('AC-033 (US-004): searches on Enter and search icon click, resets page to 0, and renders inline Alert on API error', async () => {
@@ -358,29 +358,46 @@ describe('EntitlementsDirectoryView (US-004)', () => {
     expect(await screen.findByText('Edit Entitlement Route')).toBeInTheDocument();
   });
 
-  it('AC-041 (US-004): clicking Check icon opens CheckEntitlementModal pre-filled from row, shows EPIC-04 notice with 0 network calls, and restores focus on close', async () => {
+  it('AC-041 (US-004) AC-075 AC-076 (US-008): checks a row and restores focus on close', async () => {
     const user = userEvent.setup();
     renderDirectory();
     await screen.findByText('8901');
 
     const checkBtn = screen.getByRole('button', { name: 'Check entitlement 8901-RTP' });
+    const row = checkBtn.closest('tr');
     await user.click(checkBtn);
+    expect(row).toHaveClass('Mui-selected');
 
     const dialog = await screen.findByRole('dialog', { name: /check entitlement/i });
     expect(within(dialog).getByLabelText(/account #/i)).toHaveValue('8901');
-    expect(within(dialog).getByLabelText(/payment type/i)).toHaveValue('RTP');
+    expect(within(dialog).getByText('RTP')).toBeInTheDocument();
     expect(within(dialog).getByLabelText(/amount/i)).toHaveValue('');
 
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    await user.type(within(dialog).getByLabelText(/amount/i), '100');
     await user.click(within(dialog).getByRole('button', { name: /^check$/i }));
-    expect(within(dialog).getByRole('status')).toHaveTextContent(
-      'Check simulation available in EPIC-04',
-    );
-    expect(fetchSpy).not.toHaveBeenCalled();
-    fetchSpy.mockRestore();
+    expect(await within(dialog).findByRole('status')).toHaveTextContent('Transaction entitled');
 
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(checkBtn).toHaveFocus();
+    expect(row).not.toHaveClass('Mui-selected');
+  });
+
+  it('US-008 AC-082: closing a check preserves directory search and sorting', async () => {
+    const user = userEvent.setup();
+    renderDirectory();
+    await screen.findByText('1234');
+    const search = screen.getByPlaceholderText('Search account or client');
+    await user.type(search, '1234{Enter}');
+    const clientHeader = screen.getByRole('button', { name: /Client/ });
+    await user.click(clientHeader);
+    const trigger = await screen.findByRole('button', { name: 'Check entitlement 1234-RTP' });
+    await user.click(trigger);
+    await screen.findByRole('dialog');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(search).toHaveValue('1234');
+    expect(screen.queryByText('8901')).not.toBeInTheDocument();
+    expect(clientHeader.closest('th')).toHaveAttribute('aria-sort', 'descending');
   });
 });

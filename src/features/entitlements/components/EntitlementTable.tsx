@@ -36,7 +36,8 @@ export interface EntitlementTableProps {
   sortDirection: SortDirection;
   onSortChange: (field: EntitlementSortField) => void;
   onEdit: (entitlement: EntitlementResponse) => void;
-  onCheck: (entitlement: EntitlementResponse) => void;
+  onCheck: (entitlement: EntitlementResponse, trigger: HTMLElement) => void;
+  selectedCheckId: string | null;
   onClearAllFilters: () => void;
 }
 
@@ -69,6 +70,7 @@ export function EntitlementTable({
   onSortChange,
   onEdit,
   onCheck,
+  selectedCheckId,
   onClearAllFilters,
 }: EntitlementTableProps) {
   return (
@@ -143,8 +145,15 @@ export function EntitlementTable({
               <TableRow
                 key={row.id}
                 hover
+                selected={row.id === selectedCheckId}
                 sx={{
                   height: 48,
+                  '&.Mui-selected, &.Mui-selected:hover': {
+                    backgroundColor: CES_TOKENS.brandPrimary,
+                    '& .MuiTableCell-body, & .MuiIconButton-root': {
+                      color: '#FFFFFF',
+                    },
+                  },
                   '& .MuiTableCell-body': {
                     borderBottom: `1px solid ${CES_TOKENS.statusDisabledBg}`,
                     py: 1,
@@ -223,7 +232,7 @@ export function EntitlementTable({
                       type="button"
                       size="small"
                       aria-label={`Check entitlement ${row.id}`}
-                      onClick={() => onCheck(row)}
+                      onClick={(event) => onCheck(row, event.currentTarget)}
                       sx={{
                         width: 32,
                         height: 32,
