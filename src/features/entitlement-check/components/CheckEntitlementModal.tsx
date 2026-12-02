@@ -13,7 +13,6 @@ import {
   FormHelperText,
   IconButton,
   InputAdornment,
-  InputLabel,
   MenuItem,
   Select,
   TextField,
@@ -309,65 +308,92 @@ export function CheckEntitlementModal({ target, onClose, onExited }: CheckEntitl
               name="accountNumber"
               control={control}
               render={({ field: { ref, ...field } }) => (
-                <TextField
-                  {...field}
-                  inputRef={ref}
-                  id="check-account-number"
-                  label="Account #"
-                  size="small"
-                  fullWidth
-                  error={Boolean(errors.accountNumber)}
-                  helperText={errors.accountNumber?.message}
-                  inputProps={{ inputMode: 'numeric' }}
-                  onChange={(event) => {
-                    invalidate();
-                    field.onChange(event);
-                  }}
-                />
+                <Box>
+                  <Typography
+                    component="label"
+                    htmlFor="check-account-number"
+                    variant="body2"
+                    sx={{ display: 'block', mb: 0.5 }}
+                  >
+                    Account #
+                  </Typography>
+                  <TextField
+                    {...field}
+                    inputRef={ref}
+                    id="check-account-number"
+                    size="small"
+                    fullWidth
+                    error={Boolean(errors.accountNumber)}
+                    helperText={errors.accountNumber?.message}
+                    inputProps={{ inputMode: 'numeric' }}
+                    onChange={(event) => {
+                      invalidate();
+                      field.onChange(event);
+                    }}
+                  />
+                </Box>
               )}
             />
-            <FormControl size="small" fullWidth disabled>
-              <InputLabel id="check-payment-type-label">Payment Type</InputLabel>
-              <Select
-                labelId="check-payment-type-label"
-                label="Payment Type"
-                value="RTP"
-                aria-readonly="true"
+            <Box>
+              <Typography
+                component="span"
+                id="check-payment-type-label"
+                variant="body2"
+                sx={{ display: 'block', mb: 0.5 }}
               >
-                <MenuItem value="RTP">RTP</MenuItem>
-              </Select>
-            </FormControl>
+                Payment Type
+              </Typography>
+              <FormControl size="small" fullWidth disabled>
+                <Select
+                  id="check-payment-type"
+                  labelId="check-payment-type-label"
+                  value="RTP"
+                  aria-readonly="true"
+                >
+                  <MenuItem value="RTP">RTP</MenuItem>
+                </Select>
+              </FormControl>
+            </Box>
             <Controller
               name="amount"
               control={control}
               render={({ field: { ref, ...field } }) => (
-                <TextField
-                  {...field}
-                  inputRef={ref}
-                  id="check-amount"
-                  label="Amount"
-                  size="small"
-                  fullWidth
-                  placeholder="0.00"
-                  error={Boolean(errors.amount)}
-                  helperText={errors.amount?.message}
-                  inputProps={{ inputMode: 'decimal' }}
-                  InputProps={{
-                    startAdornment: <InputAdornment position="start">$</InputAdornment>,
-                  }}
-                  onChange={(event) => {
-                    invalidate();
-                    field.onChange(event);
-                  }}
-                  onBlur={() => {
-                    field.onBlur();
-                    const amount = parseAmount(field.value);
-                    if (amount !== null) {
-                      const formatted = formatCurrency(amount).slice(1);
-                      setValue('amount', formatted.includes('.') ? formatted : `${formatted}.00`);
-                    }
-                  }}
-                />
+                <Box>
+                  <Typography
+                    component="label"
+                    htmlFor="check-amount"
+                    variant="body2"
+                    sx={{ display: 'block', mb: 0.5 }}
+                  >
+                    Amount
+                  </Typography>
+                  <TextField
+                    {...field}
+                    inputRef={ref}
+                    id="check-amount"
+                    size="small"
+                    fullWidth
+                    placeholder="0.00"
+                    error={Boolean(errors.amount)}
+                    helperText={errors.amount?.message}
+                    inputProps={{ inputMode: 'decimal' }}
+                    InputProps={{
+                      startAdornment: <InputAdornment position="start">$</InputAdornment>,
+                    }}
+                    onChange={(event) => {
+                      invalidate();
+                      field.onChange(event);
+                    }}
+                    onBlur={() => {
+                      field.onBlur();
+                      const amount = parseAmount(field.value);
+                      if (amount !== null) {
+                        const formatted = formatCurrency(amount).slice(1);
+                        setValue('amount', formatted.includes('.') ? formatted : `${formatted}.00`);
+                      }
+                    }}
+                  />
+                </Box>
               )}
             />
             {formError && <FormHelperText error>{formError}</FormHelperText>}

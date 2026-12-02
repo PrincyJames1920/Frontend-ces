@@ -58,6 +58,23 @@ describe('CheckEntitlementModal (US-008)', () => {
     window.sessionStorage.setItem(AUTH_TOKEN_STORAGE_KEY, 'sso-token-123');
   });
 
+  it('places each accessible field label above the input control', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Triggers />);
+    const dialog = await openModal(user);
+    for (const name of ['Account #', 'Payment Type', 'Amount']) {
+      const label = within(dialog).getByText(name);
+      expect(label.closest('.MuiFormControl-root')).toBeNull();
+      expect(label.nextElementSibling).toHaveClass('MuiFormControl-root');
+    }
+    expect(within(dialog).getByLabelText('Account #')).toHaveValue('1234');
+    expect(within(dialog).getByRole('combobox', { name: /Payment Type/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(within(dialog).getByLabelText('Amount')).toHaveFocus();
+  });
+
   it('AC-075 AC-077 AC-078: shared triggers prefill an editable account and focus empty amount', async () => {
     const user = userEvent.setup();
     renderWithProviders(<Triggers />);
