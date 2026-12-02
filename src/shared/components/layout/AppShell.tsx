@@ -1,15 +1,28 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Box, Snackbar } from '@mui/material';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { CES_TOKENS } from '../../theme/theme';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
+
+interface LocationState {
+  toast?: string;
+}
 
 /**
  * Persistent desktop application shell wrapping all authenticated views (AD-15).
  */
 export function AppShell() {
   const [comingSoonOpen, setComingSoonOpen] = useState(false);
+  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string } | null>(null);
+  const location = useLocation();
+
+  useEffect(() => {
+    const toastMessage = (location.state as LocationState)?.toast;
+    if (toastMessage) {
+      setSnackbar({ open: true, message: toastMessage });
+    }
+  }, [location.state]);
 
   return (
     <Box
@@ -51,6 +64,24 @@ export function AppShell() {
           Coming soon
         </Alert>
       </Snackbar>
+
+      {snackbar && (
+        <Snackbar
+          open={snackbar.open}
+          autoHideDuration={3000}
+          onClose={() => setSnackbar(null)}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        >
+          <Alert
+            severity="success"
+            variant="filled"
+            onClose={() => setSnackbar(null)}
+            sx={{ backgroundColor: '#0B7A07' }}
+          >
+            {snackbar.message}
+          </Alert>
+        </Snackbar>
+      )}
     </Box>
   );
 }

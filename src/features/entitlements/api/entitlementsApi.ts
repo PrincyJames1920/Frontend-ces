@@ -1,8 +1,12 @@
 import { httpRequest } from '../../../shared/api/httpClient';
 import type {
   ClientResponse,
+  CreateEntitlementRequest,
+  DeploymentResponse,
+  EntitlementResponse,
   EntitlementSearchParams,
   PagedEntitlementResponse,
+  UpdateEntitlementRequest,
 } from '../types/entitlement.types';
 
 /**
@@ -40,4 +44,46 @@ export function getEntitlements(
  */
 export function getClients(): Promise<ClientResponse[]> {
   return httpRequest<ClientResponse[]>('/api/v1/ref/clients');
+}
+
+/**
+ * Fetches available deployment targets from `GET /api/v1/ref/deployments`.
+ * Returns array with synthetic "None" option (deploymentId: null) prepended.
+ */
+export async function getDeployments(): Promise<DeploymentResponse[]> {
+  const deployments = await httpRequest<DeploymentResponse[]>('/api/v1/ref/deployments');
+  return [{ deploymentId: null, name: 'None' }, ...deployments];
+}
+
+/**
+ * Fetches a single entitlement by ID from `GET /api/v1/entitlements/{id}`.
+ */
+export function getEntitlementById(id: string): Promise<EntitlementResponse> {
+  return httpRequest<EntitlementResponse>(`/api/v1/entitlements/${id}`);
+}
+
+/**
+ * Creates a new entitlement via `POST /api/v1/entitlements`.
+ * Request body must include client, accountNumber, channel, productEligibility, paymentType, perTxnLimit, dailyLimit, and optional deploymentId.
+ */
+export function createEntitlement(data: CreateEntitlementRequest): Promise<EntitlementResponse> {
+  return httpRequest<EntitlementResponse>('/api/v1/entitlements', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+/**
+ * Updates an existing entitlement via `PUT /api/v1/entitlements/{id}`.
+ * Request body must include ONLY mutable fields: channel, productEligibility, perTxnLimit, dailyLimit, deploymentId.
+ * Excludes: client, accountNumber, paymentType.
+ */
+export function updateEntitlement(
+  id: string,
+  data: UpdateEntitlementRequest,
+): Promise<EntitlementResponse> {
+  return httpRequest<EntitlementResponse>(`/api/v1/entitlements/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
 }
