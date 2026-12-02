@@ -140,25 +140,45 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
   const clientValue = watch('client');
   const productEligibilityValue = watch('productEligibility');
 
-  // Load clients and deployments on mount
+  // Load reference data before hydrating the selected entitlement.
   useEffect(() => {
+    let cancelled = false;
+
     const loadData = async () => {
       setIsLoadingEntitlement(true);
       try {
         const [clientsData, deploymentsData] = await Promise.all([getClients(), getDeployments()]);
+        if (cancelled) {
+          return;
+        }
+
         setClients(clientsData);
         setDeployments(deploymentsData);
 
-        // If edit mode, load the entitlement
         if (mode === 'edit' && entitlementId) {
           const entitlement = await getEntitlementById(entitlementId);
+          if (cancelled) {
+            return;
+          }
 
-          // Find the clientId that matches the returned client name
-          const matchingClient = clientsData?.find((c) => c.clientName === entitlement.client);
+          const normalizedClient = entitlement.client.trim().toLocaleLowerCase();
+          const matchingClient =
+            clientsData.find((client) => client.clientId === entitlement.client) ??
+            clientsData.find(
+              (client) => client.clientName?.trim().toLocaleLowerCase() === normalizedClient,
+            ) ??
+            clientsData.find(
+              (client) => client.clientId?.trim().toLocaleLowerCase() === normalizedClient,
+            );
 
-          // Prefill form with entitlement data
+          if (!matchingClient?.clientId) {
+            throw new Error(
+              `Unable to match entitlement client "${entitlement.client}" to an available client. The entitlement cannot be edited.`,
+            );
+          }
+
           reset({
-            client: matchingClient?.clientId || '',
+            client: matchingClient.clientId,
             accountNumber: entitlement.accountNumber,
             channel: entitlement.channel,
             paymentType: entitlement.paymentType,
@@ -169,17 +189,25 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
           });
         }
       } catch (err) {
+        if (cancelled) {
+          return;
+        }
+
         const message = err instanceof Error ? err.message : 'Failed to load form data';
         setLoadingError(message);
-        console.error('Error loading entitlement form data:', err);
       } finally {
-        setIsLoadingEntitlement(false);
+        if (!cancelled) {
+          setIsLoadingEntitlement(false);
+        }
       }
     };
 
-    loadData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, entitlementId]);
+    void loadData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, entitlementId, reset]);
 
   // Filter channels based on selected client
   const selectedClient = clients?.find((c) => c.clientId === clientValue);
@@ -197,8 +225,17 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
 
     try {
       if (mode === 'create') {
+        const selectedClient = clients?.find((client) => client.clientId === data.client);
+        if (!selectedClient?.clientName) {
+          setSubmitError({
+            type: 'server',
+            message: 'Unable to resolve the selected client. Please reload and try again.',
+          });
+          return;
+        }
+
         const payload: CreateEntitlementRequest = {
-          client: data.client,
+          client: selectedClient.clientName,
           accountNumber: data.accountNumber,
           channel: data.channel,
           productEligibility: data.productEligibility,

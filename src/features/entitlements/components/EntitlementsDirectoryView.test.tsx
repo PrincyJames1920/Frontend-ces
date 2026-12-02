@@ -59,7 +59,8 @@ describe('EntitlementsDirectoryView (US-004)', () => {
     expect(within(table).getByText('$750,000')).toBeInTheDocument();
     expect(within(table).getByText('$2,500')).toBeInTheDocument();
     expect(within(table).getAllByText('D1234').length).toBe(2);
-    expect(within(table).getByText('—')).toBeInTheDocument();
+    const entitlementWithoutDeployment = within(table).getByRole('row', { name: /8765/ });
+    expect(within(entitlementWithoutDeployment).getByText('—')).toBeInTheDocument();
   });
 
   it('AC-033 (US-004): searches on Enter and search icon click, resets page to 0, and renders inline Alert on API error', async () => {
