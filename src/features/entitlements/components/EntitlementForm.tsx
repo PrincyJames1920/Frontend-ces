@@ -149,16 +149,21 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
         if (mode === 'edit' && entitlementId) {
           const entitlement = await getEntitlementById(entitlementId);
 
+          // Find the clientId that matches the returned client name
+          const matchingClient = clientsData?.find(
+            (c) => c.clientName === entitlement.client,
+          );
+
           // Prefill form with entitlement data
           reset({
-            client: entitlement.client,
+            client: matchingClient?.clientId || '',
             accountNumber: entitlement.accountNumber,
             channel: entitlement.channel,
             paymentType: entitlement.paymentType,
             productEligibility: entitlement.productEligibility,
             perTxnLimit: entitlement.perTxnLimit.toString(),
             dailyLimit: entitlement.dailyLimit.toString(),
-            deploymentId: entitlement.deploymentId,
+            deploymentId: entitlement.deploymentId || '',
           });
         }
       } catch (err) {
