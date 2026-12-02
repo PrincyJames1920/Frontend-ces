@@ -1,10 +1,19 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { http, HttpResponse } from 'msw';
+import { BrowserRouter, Route, Routes, useNavigate, MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AUTH_TOKEN_STORAGE_KEY } from '../../../shared/api/httpClient';
+import { renderWithProviders } from '../../../test/renderWithProviders';
+import { server } from '../../../test/server';
 import { CheckEntitlementProvider } from '../../entitlement-check/context/CheckEntitlementProvider';
 import { EntitlementForm } from './EntitlementForm';
+import type {
+  CreateEntitlementRequest,
+  EntitlementResponse,
+  UpdateEntitlementRequest,
+} from '../types/entitlement.types';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -22,6 +31,99 @@ function renderForm(mode: 'create' | 'edit' = 'create') {
       </QueryClientProvider>
     </BrowserRouter>,
   );
+}
+
+function TestEntitlementsDirectory({ records }: { records: EntitlementResponse[] }) {
+  const navigate = useNavigate();
+
+  return (
+    <ul>
+      {records.map((record) => (
+        <li key={record.id}>
+          <span>{record.accountNumber}</span>
+          <button
+            type="button"
+            aria-label={`Edit entitlement ${record.id}`}
+            onClick={() => navigate(`/entitlements/${record.id}/edit`)}
+          >
+            Edit
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function renderEntitlementRoutes(
+  initialPath = '/entitlements/new',
+  records: EntitlementResponse[] = [],
+) {
+  return renderWithProviders(
+    <Routes>
+      <Route path="/entitlements" element={<TestEntitlementsDirectory records={records} />} />
+      <Route path="/entitlements/new" element={<EntitlementForm mode="create" />} />
+      <Route path="/entitlements/:id/edit" element={<EntitlementForm mode="edit" />} />
+    </Routes>,
+    { initialEntries: [initialPath] },
+  );
+}
+
+function installEntitlementPersistence(initialRecords: EntitlementResponse[] = []) {
+  const records = [...initialRecords];
+  const createRequests: CreateEntitlementRequest[] = [];
+  const updateRequests: Array<{ id: string; payload: UpdateEntitlementRequest }> = [];
+
+  server.use(
+    http.get('/api/v1/entitlements', () =>
+      HttpResponse.json({
+        content: records,
+        totalElements: records.length,
+        totalPages: records.length ? 1 : 0,
+        number: 0,
+        size: 10,
+      }),
+    ),
+    http.post('/api/v1/entitlements', async ({ request }) => {
+      const payload = (await request.json()) as CreateEntitlementRequest;
+      createRequests.push(payload);
+      const record: EntitlementResponse = {
+        id: `${payload.accountNumber}-${payload.paymentType}`,
+        ...payload,
+        deploymentId: payload.deploymentId ?? null,
+      };
+      records.push(record);
+      return HttpResponse.json(record, { status: 201 });
+    }),
+    http.get('/api/v1/entitlements/:id', ({ params }) => {
+      const record = records.find((item) => item.id === params.id);
+      return record
+        ? HttpResponse.json(record)
+        : HttpResponse.json(
+            { status: 404, detail: 'Entitlement not found', code: 'NOT_FOUND' },
+            { status: 404 },
+          );
+    }),
+    http.put('/api/v1/entitlements/:id', async ({ params, request }) => {
+      const id = String(params.id);
+      const payload = (await request.json()) as UpdateEntitlementRequest;
+      updateRequests.push({ id, payload });
+      const index = records.findIndex((item) => item.id === id);
+      if (index === -1) {
+        return HttpResponse.json(
+          { status: 404, detail: 'Entitlement not found', code: 'NOT_FOUND' },
+          { status: 404 },
+        );
+      }
+      records[index] = {
+        ...records[index],
+        ...payload,
+        deploymentId: payload.deploymentId ?? null,
+      };
+      return HttpResponse.json(records[index]);
+    }),
+  );
+
+  return { records, createRequests, updateRequests };
 }
 
 describe('EntitlementForm', () => {
@@ -61,6 +163,162 @@ describe('EntitlementForm', () => {
       await waitFor(() => {
         expect(screen.getByRole('heading', { name: 'Create Entitlement' })).toBeInTheDocument();
       });
+    });
+  });
+
+  describe('EntitlementForm client hydration regressions', () => {
+    beforeEach(() => {
+      window.sessionStorage.setItem(AUTH_TOKEN_STORAGE_KEY, 'sso-token-123');
+    });
+
+    it.each([
+      { clientName: 'Qualia', accountNumber: '9471', channel: 'Qualia Shield' },
+      { clientName: 'SoftPro', accountNumber: '9472', channel: 'SoftPro' },
+    ])(
+      'AC-054/AC-056/AC-062: creates a canonical $clientName record and hydrates it from the directory Edit action',
+      async ({ clientName, accountNumber, channel }) => {
+        const user = userEvent.setup();
+        const persistence = installEntitlementPersistence();
+        renderEntitlementRoutes('/entitlements/new', persistence.records);
+
+        const clientSelect = await screen.findByRole('combobox', { name: 'Client' });
+        await user.click(clientSelect);
+        await user.click(await screen.findByRole('option', { name: clientName }));
+        fireEvent.change(screen.getByLabelText('Account Number'), {
+          target: { value: accountNumber },
+        });
+
+        const channelSelect = screen.getByRole('combobox', { name: 'Channel' });
+        await user.click(channelSelect);
+        await user.click(await screen.findByRole('option', { name: channel }));
+        await user.click(screen.getByRole('button', { name: 'RTP-Send' }));
+        fireEvent.change(screen.getByLabelText('Per-Transaction Limit'), {
+          target: { value: '100' },
+        });
+        fireEvent.change(screen.getByLabelText('Daily Limit'), {
+          target: { value: '1000' },
+        });
+        await user.click(screen.getByRole('button', { name: 'Create' }));
+
+        expect(await screen.findByText(accountNumber)).toBeInTheDocument();
+        expect(persistence.createRequests).toHaveLength(1);
+        expect(persistence.createRequests[0].client).toBe(clientName);
+
+        await user.click(
+          screen.getByRole('button', { name: `Edit entitlement ${accountNumber}-RTP` }),
+        );
+
+        const hydratedClient = await screen.findByRole('combobox', { name: 'Client' });
+        expect(hydratedClient).toHaveTextContent(clientName);
+        expect(hydratedClient).toHaveClass('Mui-disabled');
+        expect(screen.getByLabelText('Account Number')).toBeDisabled();
+        expect(screen.getByLabelText('Account Number')).toHaveValue(accountNumber);
+        expect(screen.getByRole('combobox', { name: 'Payment Type' })).toHaveClass('Mui-disabled');
+        expect(screen.getByRole('combobox', { name: 'Payment Type' })).toHaveTextContent('RTP');
+        expect(screen.getByRole('combobox', { name: 'Channel' })).toHaveTextContent(channel);
+        expect(screen.getByRole('combobox', { name: 'Channel' })).not.toHaveClass('Mui-disabled');
+        expect(persistence.updateRequests).toHaveLength(0);
+      },
+    );
+
+    it.each([
+      {
+        id: '9301-RTP',
+        client: 'softpro',
+        clientName: 'SoftPro',
+        accountNumber: '9301',
+        channel: 'SoftPro',
+      },
+      {
+        id: '9302-RTP',
+        client: 'SOFTPRO',
+        clientName: 'SoftPro',
+        accountNumber: '9302',
+        channel: 'SoftPro',
+      },
+      {
+        id: '9303-RTP',
+        client: 'qUALia',
+        clientName: 'Qualia',
+        accountNumber: '9303',
+        channel: 'Qualia Shield',
+      },
+    ])(
+      'AC-054/AC-056: hydrates a legacy ID or case-varied client value ($client) on the real edit route',
+      async ({ id, client, clientName, accountNumber, channel }) => {
+        const record: EntitlementResponse = {
+          id,
+          client,
+          accountNumber,
+          channel,
+          productEligibility: ['RTP-Receive'],
+          paymentType: 'RTP',
+          perTxnLimit: 75,
+          dailyLimit: 900,
+          deploymentId: null,
+        };
+        installEntitlementPersistence([record]);
+        renderEntitlementRoutes(`/entitlements/${id}/edit`);
+
+        expect(await screen.findByLabelText('Client')).toHaveTextContent(clientName);
+        expect(screen.getByLabelText('Account Number')).toHaveValue(accountNumber);
+        expect(screen.getByRole('combobox', { name: 'Channel' })).toHaveTextContent(channel);
+        expect(screen.getByRole('button', { name: 'RTP-Receive' })).toBeInTheDocument();
+      },
+    );
+
+    it('AC-054: displays a clear error instead of silently clearing an unknown edit client', async () => {
+      const record: EntitlementResponse = {
+        id: '9304-RTP',
+        client: 'unmatched-client',
+        accountNumber: '9303',
+        channel: 'Unknown Channel',
+        productEligibility: ['RTP-Send'],
+        paymentType: 'RTP',
+        perTxnLimit: 75,
+        dailyLimit: 900,
+        deploymentId: null,
+      };
+      const persistence = installEntitlementPersistence([record]);
+      renderEntitlementRoutes('/entitlements/9304-RTP/edit');
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Unable to match entitlement client "unmatched-client" to an available client. The entitlement cannot be edited.',
+      );
+      expect(screen.queryByLabelText('Client')).not.toBeInTheDocument();
+      expect(persistence.updateRequests).toHaveLength(0);
+    });
+
+    it('AC-056: keeps hydrated channels editable and excludes immutable fields from the PUT body', async () => {
+      const user = userEvent.setup();
+      const record: EntitlementResponse = {
+        id: '9304-RTP',
+        client: 'Qualia',
+        accountNumber: '9304',
+        channel: 'Qualia Shield',
+        productEligibility: ['RTP-Send'],
+        paymentType: 'RTP',
+        perTxnLimit: 75,
+        dailyLimit: 900,
+        deploymentId: null,
+      };
+      const persistence = installEntitlementPersistence([record]);
+      renderEntitlementRoutes('/entitlements/9304-RTP/edit');
+
+      const channelSelect = await screen.findByRole('combobox', { name: 'Channel' });
+      expect(channelSelect).not.toHaveClass('Mui-disabled');
+      await user.click(channelSelect);
+      expect(await screen.findByRole('option', { name: 'Qualia Shield' })).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(persistence.updateRequests).toHaveLength(1));
+      expect(Object.keys(persistence.updateRequests[0].payload).sort()).toEqual([
+        'channel',
+        'dailyLimit',
+        'perTxnLimit',
+        'productEligibility',
+      ]);
     });
   });
 

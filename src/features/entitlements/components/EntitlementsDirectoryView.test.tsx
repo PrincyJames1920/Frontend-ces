@@ -59,6 +59,8 @@ describe('EntitlementsDirectoryView (US-004)', () => {
     expect(within(table).getByText('$750,000')).toBeInTheDocument();
     expect(within(table).getByText('$2,500')).toBeInTheDocument();
     expect(within(table).getAllByText('D1234').length).toBe(2);
+    const entitlementWithoutDeployment = within(table).getByRole('row', { name: /8765/ });
+    expect(within(entitlementWithoutDeployment).getByText('—')).toBeInTheDocument();
     expect(within(table).getAllByText('—').length).toBeGreaterThan(0);
   });
 

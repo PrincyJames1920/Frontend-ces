@@ -22,7 +22,8 @@ export type EntitlementSortField =
 export type SortDirection = 'asc' | 'desc';
 
 /**
- * Request DTO for creating a new entitlement with all mandatory fields.
+ * Request DTO for creating an entitlement. `client` is the canonical client name
+ * from the reference data, not its frontend-only `clientId`.
  * Maps to backend CreateEntitlementRequest.
  */
 export interface CreateEntitlementRequest {
@@ -51,6 +52,8 @@ export interface UpdateEntitlementRequest {
 
 /**
  * Entitlement record returned by `/api/v1/entitlements` and `/api/v1/entitlements/{id}`.
+ * The backend's `client` value is the canonical client name; it is not the reference
+ * data's frontend-only `clientId`.
  */
 export interface EntitlementResponse {
   id: string;
