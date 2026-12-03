@@ -13,6 +13,73 @@ import type {
   UpdateEntitlementRequest,
 } from '../features/entitlements/types/entitlement.types';
 import type { CheckEntitlementRequest } from '../features/entitlement-check/types/check.types';
+import type { ReportResponse } from '../features/reports/types/reports.types';
+
+export const mockReportResponse: ReportResponse = {
+  metrics: {
+    totalChecks: 1284,
+    allowed: 1190,
+    denied: 94,
+    allowedRate: 92.7,
+    deniedRate: 7.3,
+    limitChanges: 18,
+    activeEntitlements: 56,
+  },
+  dailyChecks: [
+    { date: '2026-12-01', allowedCount: 150, deniedCount: 10 },
+    { date: '2026-12-02', allowedCount: 0, deniedCount: 0 },
+    { date: '2026-12-03', allowedCount: 210, deniedCount: 22 },
+  ],
+  auditLog: [
+    {
+      id: 'audit-1',
+      timestamp: '2026-12-03T14:05:00Z',
+      user: 'Bank User',
+      action: 'Check 1234',
+      result: 'Allowed',
+      clientId: 'Qualia',
+      accountNumber: '1234',
+      eventType: 'CHECK',
+    },
+    {
+      id: 'audit-2',
+      timestamp: '2026-12-03T13:00:00Z',
+      user: 'Admin',
+      action: 'Edit 5678',
+      result: 'Saved',
+      clientId: 'SoftPro',
+      accountNumber: '5678',
+      eventType: 'EDIT',
+    },
+    {
+      id: 'audit-3',
+      timestamp: '2026-12-02T09:30:00Z',
+      user: 'Bank User',
+      action: 'Check 9999',
+      result: 'Denied',
+      clientId: 'Qualia',
+      accountNumber: '9999',
+      eventType: 'CHECK',
+    },
+  ],
+  auditLogTotalElements: 4,
+};
+
+export const mockReportSecondPage: ReportResponse = {
+  ...mockReportResponse,
+  auditLog: [
+    {
+      id: 'audit-4',
+      timestamp: '2026-12-01T08:15:00Z',
+      user: 'Bank User',
+      action: 'Sign in (SSO)',
+      result: 'Success',
+      clientId: null,
+      accountNumber: null,
+      eventType: 'SIGN_IN',
+    },
+  ],
+};
 
 export const mockBankUser: UserProfile = {
   displayName: 'Bank User',
@@ -207,6 +274,11 @@ export const handlers = [
 
   http.post('/api/v1/auth/logout', () => {
     return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get('/api/v1/reports', ({ request }) => {
+    const page = new URL(request.url).searchParams.get('page');
+    return HttpResponse.json(page === '1' ? mockReportSecondPage : mockReportResponse);
   }),
 
   http.get('/api/v1/ref/clients', () => {

@@ -13,6 +13,14 @@ afterEach(() => {
   window.sessionStorage.clear();
 });
 
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
+
 afterAll(() => {
   server.close();
 });

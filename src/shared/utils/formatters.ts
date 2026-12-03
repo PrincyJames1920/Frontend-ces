@@ -20,3 +20,26 @@ export function formatCurrency(amount: number): string {
     maximumFractionDigits: 2,
   }).format(normalized);
 }
+
+const auditTimestampFormatter = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/**
+ * Formats an ISO-8601 instant as local time in `MMM d, HH:mm` (e.g. `"Dec 3, 14:05"`).
+ * Unparseable input is returned unchanged.
+ *
+ * @param iso ISO-8601 timestamp from the audit log.
+ * @returns Local date and time string for display.
+ */
+export function formatAuditTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return auditTimestampFormatter.format(date);
+}

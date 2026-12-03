@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { formatCurrency } from './formatters';
+import { formatAuditTimestamp, formatCurrency } from './formatters';
+
+describe('formatAuditTimestamp (US-010, AC-099)', () => {
+  it('formats an ISO instant as local MMM d, HH:mm', () => {
+    const iso = new Date(2026, 11, 3, 14, 5).toISOString();
+    expect(formatAuditTimestamp(iso)).toBe('Dec 3, 14:05');
+  });
+
+  it('uses 24-hour time at midnight and returns unparseable input unchanged', () => {
+    expect(formatAuditTimestamp(new Date(2026, 0, 9, 0, 7).toISOString())).toBe('Jan 9, 00:07');
+    expect(formatAuditTimestamp('not-a-date')).toBe('not-a-date');
+  });
+});
 
 describe('formatCurrency (AD-3, UI-04, US-004)', () => {
   it('formats whole dollar amounts with thousands separators and no zero cents', () => {
