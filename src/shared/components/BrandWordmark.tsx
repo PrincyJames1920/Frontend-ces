@@ -1,5 +1,7 @@
-import { Box, Typography } from '@mui/material';
+import { Box } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
+import bankUnitedLogo from '../../assets/brand/bankunited-logo.svg';
+import cesEntitlementsWordmark from '../../assets/brand/ces-entitlements-footer.svg';
 import { CES_TOKENS } from '../theme/theme';
 
 /**
@@ -8,45 +10,48 @@ import { CES_TOKENS } from '../theme/theme';
 export interface BrandWordmarkProps {
   /** Optional route path; when provided, renders the wordmark as a navigation link. */
   to?: string;
+  /**
+   * `lockup` renders the BankUnited logo, a divider, and the "CES Entitlements" wordmark (SSO login).
+   * `logo` renders the BankUnited logo only (application sidebar).
+   */
+  variant?: 'lockup' | 'logo';
 }
 
+/** Matches the Epic 01 dashboard reference (logo spans ~2/3 of the sidebar width). */
+const LOGO_WIDTH = 160;
+
 /**
- * Renders the "CES Entitlements" wordmark with an inline #006EA8 shield/bank SVG emblem.
+ * Renders the BankUnited brand mark from the approved UX SVG assets.
  */
-export function BrandWordmark({ to }: BrandWordmarkProps) {
-  const content = (
-    <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1.25 }}>
+export function BrandWordmark({ to, variant = 'lockup' }: BrandWordmarkProps) {
+  const renderLogo = (alt: string) => (
+    <Box
+      component="img"
+      src={bankUnitedLogo}
+      alt={alt}
+      sx={{ display: 'block', width: LOGO_WIDTH, maxWidth: '100%', height: 'auto' }}
+    />
+  );
+
+  const content =
+    variant === 'logo' ? (
+      renderLogo('BankUnited')
+    ) : (
       <Box
-        component="svg"
-        aria-hidden="true"
-        viewBox="0 0 28 28"
-        sx={{ width: 28, height: 28, flexShrink: 0 }}
+        role="img"
+        aria-label="BankUnited CES Entitlements"
+        sx={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}
       >
-        <path
-          d="M14 2L4 6.2V13.4C4 19.6 8.3 25.1 14 26.8C19.7 25.1 24 19.6 24 13.4V6.2L14 2Z"
-          fill={CES_TOKENS.brandPrimary}
-        />
-        <path
-          d="M9.5 12.2H18.5M10.5 12.2V17.2M14 12.2V17.2M17.5 12.2V17.2M8.8 18.8H19.2"
-          stroke="#FFFFFF"
-          strokeWidth="1.6"
-          strokeLinecap="round"
+        {renderLogo('')}
+        <Box sx={{ width: '1.5px', height: 28, backgroundColor: '#DDDDDD', flexShrink: 0 }} />
+        <Box
+          component="img"
+          src={cesEntitlementsWordmark}
+          alt=""
+          sx={{ display: 'block', width: 158, maxWidth: '100%', height: 'auto' }}
         />
       </Box>
-      <Typography
-        component="span"
-        sx={{
-          fontSize: '1.125rem',
-          fontWeight: 700,
-          color: CES_TOKENS.textPrimary,
-          letterSpacing: '-0.01em',
-          lineHeight: 1.2,
-        }}
-      >
-        CES Entitlements
-      </Typography>
-    </Box>
-  );
+    );
 
   if (to) {
     return (

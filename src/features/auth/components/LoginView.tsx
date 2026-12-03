@@ -1,5 +1,6 @@
 import { Box, Typography } from '@mui/material';
 import { Navigate } from 'react-router-dom';
+import { BrandWordmark } from '../../../shared/components/BrandWordmark';
 import { CES_TOKENS } from '../../../shared/theme/theme';
 import { useAuth } from '../context/AuthContext';
 import { LoginForm } from './LoginForm';
@@ -22,11 +23,16 @@ export function LoginView() {
         minHeight: '100vh',
         backgroundColor: CES_TOKENS.canvasBackground,
         display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
         p: 3,
       }}
     >
+      <Box sx={{ width: 1040, maxWidth: '100%', mb: 4 }}>
+        <BrandWordmark variant="lockup" />
+      </Box>
+
       <Box
         sx={{
           width: 1040,
