@@ -20,7 +20,6 @@ import { useForm, type FieldErrors } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { ProblemDetailError } from '../../../shared/api/httpClient';
-import { BrandWordmark } from '../../../shared/components/BrandWordmark';
 import { CES_TOKENS } from '../../../shared/theme/theme';
 import { getLoginConfig, signInAdmin, signInSso } from '../api/authApi';
 import { useAuth } from '../context/AuthContext';
@@ -201,7 +200,7 @@ export function LoginForm({
           justifyContent: 'space-between',
         }}
       >
-        <BrandWordmark />
+        <Box />
         <SignInProgress phase={progressPhase} />
         <Typography variant="caption" sx={{ color: CES_TOKENS.textSecondary, textAlign: 'center' }}>
           Authorized bank users only; Activity is logged
@@ -220,10 +219,6 @@ export function LoginForm({
       }}
     >
       <Box>
-        <Box sx={{ mb: 2.5 }}>
-          <BrandWordmark />
-        </Box>
-
         <Typography
           component="h1"
           sx={{
