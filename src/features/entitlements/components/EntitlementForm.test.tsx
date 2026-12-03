@@ -169,6 +169,14 @@ describe('EntitlementForm', () => {
       const { container } = renderEntitlementRoutes(path);
       await screen.findByLabelText('Account #');
 
+      const panel = container.querySelector<HTMLElement>('.MuiCard-root');
+      const submit = screen.getByRole('button', {
+        name: path.endsWith('/new') ? 'Create' : 'Save',
+      });
+      expect(panel).not.toContainElement(submit);
+      expect(submit.closest('form')).toContainElement(panel);
+      expect(container.querySelector('.MuiContainer-root')).toBeNull();
+
       const labels = container.querySelectorAll('.MuiInputLabel-root');
       expect(labels).toHaveLength(7);
       for (const label of labels) {

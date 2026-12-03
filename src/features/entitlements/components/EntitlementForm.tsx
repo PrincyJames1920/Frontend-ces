@@ -7,7 +7,6 @@ import {
   Box,
   Button,
   Card,
-  Container,
   Grid,
   TextField,
   Select,
@@ -50,7 +49,7 @@ const formLabelSx = {
   maxWidth: 'none',
   pointerEvents: 'auto',
   mb: 0.5,
-  fontSize: '12px',
+  fontSize: '14px',
   lineHeight: '20px',
 } as const;
 
@@ -313,17 +312,17 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
 
   if (isLoadingEntitlement) {
     return (
-      <Container maxWidth="md" sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
         <CircularProgress />
-      </Container>
+      </Box>
     );
   }
 
   if (loadingError) {
     return (
-      <Container maxWidth="md" sx={{ py: 3 }}>
+      <Box>
         <Alert severity="error">{loadingError}</Alert>
-      </Container>
+      </Box>
     );
   }
 
@@ -331,7 +330,7 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
   const pageTitle = isEditing ? 'Edit Entitlement' : 'Create Entitlement';
 
   return (
-    <Container maxWidth="md" sx={{ py: 3 }}>
+    <Box sx={{ minWidth: 0 }}>
       {/* Page Title */}
       <Typography
         variant="h1"
@@ -349,6 +348,7 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
       <Box
         sx={{
           mb: 3,
+          minHeight: 36,
           display: 'flex',
           alignItems: 'center',
           gap: 1,
@@ -433,331 +433,334 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
       )}
 
       {/* Form */}
-      <Card
-        component="form"
-        onSubmit={handleSubmit(onSubmit)}
-        sx={{
-          p: 2,
-          borderRadius: 1,
-          boxShadow: CES_TOKENS.shadowCard,
-        }}
-      >
-        <Grid container spacing={2}>
-          {/* Client */}
-          <Grid item xs={12} sm={6}>
-            <Controller
-              name="client"
-              control={control}
-              render={({ field }) => (
-                <FormControl
-                  fullWidth
-                  error={!!errors.client}
-                  disabled={isEditing}
-                  sx={{
-                    '& .MuiOutlinedInput-root': {
-                      backgroundColor: isEditing ? CES_TOKENS.statusDisabledBg : 'transparent',
-                    },
-                  }}
-                >
-                  <InputLabel id="client-label" sx={formLabelSx}>
-                    Client
-                  </InputLabel>
-                  <Select
-                    labelId="client-label"
-                    id="client-select"
-                    {...field}
-                    notched={false}
-                    inputRef={(ref) => {
-                      if (errors.client && !firstInvalidFieldRef.current) {
-                        firstInvalidFieldRef.current = ref;
-                      }
+      <Box component="form" onSubmit={handleSubmit(onSubmit)}>
+        <Card
+          elevation={0}
+          sx={{
+            p: { xs: 2, md: 4 },
+            minHeight: { md: 650 },
+            borderRadius: '4px',
+            '& .MuiOutlinedInput-root': { height: 44 },
+          }}
+        >
+          <Grid container columnSpacing={4} rowSpacing={3.5} sx={{ maxWidth: 864 }}>
+            {/* Client */}
+            <Grid item xs={12} sm={6}>
+              <Controller
+                name="client"
+                control={control}
+                render={({ field }) => (
+                  <FormControl
+                    fullWidth
+                    error={!!errors.client}
+                    disabled={isEditing}
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        backgroundColor: isEditing ? CES_TOKENS.statusDisabledBg : 'transparent',
+                      },
                     }}
                   >
-                    {clients?.map((client) => (
-                      <MenuItem key={client.clientId} value={client.clientId || ''}>
-                        {client.clientName}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                  {errors.client && (
-                    <FormHelperText sx={{ color: '#B91C1C' }}>
-                      {errors.client.message}
-                    </FormHelperText>
-                  )}
-                </FormControl>
-              )}
-            />
-          </Grid>
-
-          {/* Account Number */}
-          <Grid item xs={12} sm={6}>
-            <Controller
-              name="accountNumber"
-              control={control}
-              render={({ field }) => (
-                <TextField
-                  {...field}
-                  fullWidth
-                  label="Account #"
-                  type="text"
-                  inputProps={{ pattern: '[0-9]*' }}
-                  error={!!errors.accountNumber}
-                  helperText={errors.accountNumber?.message}
-                  disabled={isEditing}
-                  sx={{
-                    '& .MuiOutlinedInput-root': {
-                      backgroundColor: isEditing ? CES_TOKENS.statusDisabledBg : 'transparent',
-                    },
-                  }}
-                  slotProps={{
-                    input: { notched: false },
-                    inputLabel: { sx: formLabelSx },
-                  }}
-                  inputRef={(ref) => {
-                    if (errors.accountNumber && !firstInvalidFieldRef.current) {
-                      firstInvalidFieldRef.current = ref;
-                    }
-                  }}
-                />
-              )}
-            />
-          </Grid>
-
-          {/* Channel */}
-          <Grid item xs={12} sm={6}>
-            <Controller
-              name="channel"
-              control={control}
-              render={({ field }) => (
-                <FormControl fullWidth error={!!errors.channel}>
-                  <InputLabel id="channel-label" sx={formLabelSx}>
-                    Channel
-                  </InputLabel>
-                  <Select
-                    labelId="channel-label"
-                    id="channel-select"
-                    {...field}
-                    notched={false}
-                    disabled={!clientValue && mode === 'create'}
-                    inputRef={(ref) => {
-                      if (errors.channel && !firstInvalidFieldRef.current) {
-                        firstInvalidFieldRef.current = ref;
-                      }
-                    }}
-                  >
-                    {availableChannels.map((channel) => (
-                      <MenuItem key={channel} value={channel}>
-                        {channel}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                  {errors.channel && (
-                    <FormHelperText sx={{ color: '#B91C1C' }}>
-                      {errors.channel.message}
-                    </FormHelperText>
-                  )}
-                </FormControl>
-              )}
-            />
-          </Grid>
-
-          {/* Payment Type */}
-          <Grid item xs={12} sm={6}>
-            <Controller
-              name="paymentType"
-              control={control}
-              render={({ field }) => (
-                <FormControl fullWidth disabled>
-                  <InputLabel id="payment-type-label" sx={formLabelSx}>
-                    Payment Type
-                  </InputLabel>
-                  <Select
-                    labelId="payment-type-label"
-                    id="payment-type-select"
-                    {...field}
-                    notched={false}
-                  >
-                    <MenuItem value="RTP">RTP</MenuItem>
-                  </Select>
-                </FormControl>
-              )}
-            />
-          </Grid>
-
-          {/* Product Eligibility */}
-          <Grid item xs={12}>
-            <Typography variant="body1" sx={{ mb: 1, fontWeight: 500 }}>
-              Product Eligibility
-            </Typography>
-            <Stack direction="row" spacing={1}>
-              {['RTP-Send', 'RTP-Receive'].map((product) => (
-                <Button
-                  key={product}
-                  type="button"
-                  aria-pressed={productEligibilityValue?.includes(product) ?? false}
-                  startIcon={product === 'RTP-Send' ? <ArrowForwardIcon /> : <ArrowBackIcon />}
-                  onClick={() => {
-                    const current = productEligibilityValue || [];
-                    if (current.includes(product)) {
-                      setValue(
-                        'productEligibility',
-                        current.filter((p) => p !== product),
-                      );
-                    } else {
-                      setValue('productEligibility', [...current, product]);
-                    }
-                  }}
-                  variant={productEligibilityValue?.includes(product) ? 'contained' : 'outlined'}
-                  color="primary"
-                  sx={{
-                    borderRadius: '3px',
-                    minHeight: 26,
-                    px: 1,
-                    py: 0.25,
-                    fontSize: '12px',
-                    borderColor: CES_TOKENS.brandPrimaryLight,
-                    backgroundColor: productEligibilityValue?.includes(product)
-                      ? CES_TOKENS.brandPrimaryLight
-                      : CES_TOKENS.surfaceCard,
-                    color: productEligibilityValue?.includes(product)
-                      ? CES_TOKENS.surfaceCard
-                      : CES_TOKENS.brandPrimaryLight,
-                    '& .MuiButton-startIcon': {
-                      mr: 0.5,
-                      ml: 0,
-                      '& > *:nth-of-type(1)': { fontSize: 16 },
-                    },
-                    '&:hover': {
-                      borderColor: CES_TOKENS.brandPrimary,
-                      backgroundColor: productEligibilityValue?.includes(product)
-                        ? CES_TOKENS.brandPrimary
-                        : CES_TOKENS.brandPrimarySubtle,
-                    },
-                  }}
-                >
-                  {product}
-                </Button>
-              ))}
-            </Stack>
-            {errors.productEligibility && (
-              <FormHelperText sx={{ color: '#B91C1C', display: 'block', mt: 0.5 }}>
-                {errors.productEligibility.message}
-              </FormHelperText>
-            )}
-          </Grid>
-
-          {/* Per Transaction Limit */}
-          <Grid item xs={12} sm={6}>
-            <Controller
-              name="perTxnLimit"
-              control={control}
-              render={({ field }) => (
-                <TextField
-                  {...field}
-                  fullWidth
-                  label="Per Transaction Limit"
-                  type="number"
-                  inputProps={{
-                    step: '0.01',
-                    min: '0',
-                    pattern: '^[0-9]+(\\.[0-9]{1,2})?$',
-                  }}
-                  error={!!errors.perTxnLimit}
-                  helperText={errors.perTxnLimit?.message}
-                  slotProps={{
-                    inputLabel: { sx: formLabelSx },
-                    input: {
-                      notched: false,
-                      startAdornment: <InputAdornment position="start">$</InputAdornment>,
-                    },
-                  }}
-                  inputRef={(ref) => {
-                    if (errors.perTxnLimit && !firstInvalidFieldRef.current) {
-                      firstInvalidFieldRef.current = ref;
-                    }
-                  }}
-                />
-              )}
-            />
-          </Grid>
-
-          {/* Daily Transaction Limit */}
-          <Grid item xs={12} sm={6}>
-            <Controller
-              name="dailyLimit"
-              control={control}
-              render={({ field }) => (
-                <TextField
-                  {...field}
-                  fullWidth
-                  label="Daily Transaction Limit"
-                  type="number"
-                  inputProps={{
-                    step: '0.01',
-                    min: '0',
-                    pattern: '^[0-9]+(\\.[0-9]{1,2})?$',
-                  }}
-                  error={!!errors.dailyLimit}
-                  helperText={errors.dailyLimit?.message}
-                  slotProps={{
-                    inputLabel: { sx: formLabelSx },
-                    input: {
-                      notched: false,
-                      startAdornment: <InputAdornment position="start">$</InputAdornment>,
-                    },
-                  }}
-                  inputRef={(ref) => {
-                    if (errors.dailyLimit && !firstInvalidFieldRef.current) {
-                      firstInvalidFieldRef.current = ref;
-                    }
-                  }}
-                />
-              )}
-            />
-          </Grid>
-
-          {/* Deployment */}
-          <Grid item xs={12} sm={6}>
-            <Controller
-              name="deploymentId"
-              control={control}
-              render={({ field }) => {
-                const hasValue = field.value !== '' && field.value !== null;
-                return (
-                  <FormControl fullWidth>
-                    <InputLabel id="deployment-label" shrink={hasValue} sx={formLabelSx}>
-                      Deployment (Optional)
+                    <InputLabel id="client-label" sx={formLabelSx}>
+                      Client
                     </InputLabel>
                     <Select
-                      labelId="deployment-label"
-                      id="deployment-select"
+                      labelId="client-label"
+                      id="client-select"
                       {...field}
                       notched={false}
+                      inputRef={(ref) => {
+                        if (errors.client && !firstInvalidFieldRef.current) {
+                          firstInvalidFieldRef.current = ref;
+                        }
+                      }}
                     >
-                      {deployments?.map((dep) => (
-                        <MenuItem
-                          key={dep.deploymentId || 'none'}
-                          value={dep.deploymentId === null ? '' : dep.deploymentId || ''}
-                        >
-                          {dep.name}
+                      {clients?.map((client) => (
+                        <MenuItem key={client.clientId} value={client.clientId || ''}>
+                          {client.clientName}
                         </MenuItem>
                       ))}
                     </Select>
+                    {errors.client && (
+                      <FormHelperText sx={{ color: '#B91C1C' }}>
+                        {errors.client.message}
+                      </FormHelperText>
+                    )}
                   </FormControl>
-                );
-              }}
-            />
+                )}
+              />
+            </Grid>
+
+            {/* Account Number */}
+            <Grid item xs={12} sm={6}>
+              <Controller
+                name="accountNumber"
+                control={control}
+                render={({ field }) => (
+                  <TextField
+                    {...field}
+                    fullWidth
+                    label="Account #"
+                    type="text"
+                    inputProps={{ pattern: '[0-9]*' }}
+                    error={!!errors.accountNumber}
+                    helperText={errors.accountNumber?.message}
+                    disabled={isEditing}
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        backgroundColor: isEditing ? CES_TOKENS.statusDisabledBg : 'transparent',
+                      },
+                    }}
+                    slotProps={{
+                      input: { notched: false },
+                      inputLabel: { sx: formLabelSx },
+                    }}
+                    inputRef={(ref) => {
+                      if (errors.accountNumber && !firstInvalidFieldRef.current) {
+                        firstInvalidFieldRef.current = ref;
+                      }
+                    }}
+                  />
+                )}
+              />
+            </Grid>
+
+            {/* Channel */}
+            <Grid item xs={12} sm={6}>
+              <Controller
+                name="channel"
+                control={control}
+                render={({ field }) => (
+                  <FormControl fullWidth error={!!errors.channel}>
+                    <InputLabel id="channel-label" sx={formLabelSx}>
+                      Channel
+                    </InputLabel>
+                    <Select
+                      labelId="channel-label"
+                      id="channel-select"
+                      {...field}
+                      notched={false}
+                      disabled={!clientValue && mode === 'create'}
+                      inputRef={(ref) => {
+                        if (errors.channel && !firstInvalidFieldRef.current) {
+                          firstInvalidFieldRef.current = ref;
+                        }
+                      }}
+                    >
+                      {availableChannels.map((channel) => (
+                        <MenuItem key={channel} value={channel}>
+                          {channel}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                    {errors.channel && (
+                      <FormHelperText sx={{ color: '#B91C1C' }}>
+                        {errors.channel.message}
+                      </FormHelperText>
+                    )}
+                  </FormControl>
+                )}
+              />
+            </Grid>
+
+            {/* Payment Type */}
+            <Grid item xs={12} sm={6}>
+              <Controller
+                name="paymentType"
+                control={control}
+                render={({ field }) => (
+                  <FormControl fullWidth disabled>
+                    <InputLabel id="payment-type-label" sx={formLabelSx}>
+                      Payment Type
+                    </InputLabel>
+                    <Select
+                      labelId="payment-type-label"
+                      id="payment-type-select"
+                      {...field}
+                      notched={false}
+                    >
+                      <MenuItem value="RTP">RTP</MenuItem>
+                    </Select>
+                  </FormControl>
+                )}
+              />
+            </Grid>
+
+            {/* Product Eligibility */}
+            <Grid item xs={12} sx={{ my: 1.5 }}>
+              <Typography variant="body1" sx={{ mb: 1, fontWeight: 500 }}>
+                Product Eligibility
+              </Typography>
+              <Stack direction="row" spacing={1}>
+                {['RTP-Send', 'RTP-Receive'].map((product) => (
+                  <Button
+                    key={product}
+                    type="button"
+                    aria-pressed={productEligibilityValue?.includes(product) ?? false}
+                    startIcon={product === 'RTP-Send' ? <ArrowForwardIcon /> : <ArrowBackIcon />}
+                    onClick={() => {
+                      const current = productEligibilityValue || [];
+                      if (current.includes(product)) {
+                        setValue(
+                          'productEligibility',
+                          current.filter((p) => p !== product),
+                        );
+                      } else {
+                        setValue('productEligibility', [...current, product]);
+                      }
+                    }}
+                    variant={productEligibilityValue?.includes(product) ? 'contained' : 'outlined'}
+                    color="primary"
+                    sx={{
+                      borderRadius: '3px',
+                      minHeight: 36,
+                      px: 1,
+                      py: 0.25,
+                      fontSize: '12px',
+                      borderColor: CES_TOKENS.brandPrimaryLight,
+                      backgroundColor: productEligibilityValue?.includes(product)
+                        ? CES_TOKENS.brandPrimaryLight
+                        : CES_TOKENS.surfaceCard,
+                      color: productEligibilityValue?.includes(product)
+                        ? CES_TOKENS.surfaceCard
+                        : CES_TOKENS.brandPrimaryLight,
+                      '& .MuiButton-startIcon': {
+                        mr: 0.5,
+                        ml: 0,
+                        '& > *:nth-of-type(1)': { fontSize: 16 },
+                      },
+                      '&:hover': {
+                        borderColor: CES_TOKENS.brandPrimary,
+                        backgroundColor: productEligibilityValue?.includes(product)
+                          ? CES_TOKENS.brandPrimary
+                          : CES_TOKENS.brandPrimarySubtle,
+                      },
+                    }}
+                  >
+                    {product}
+                  </Button>
+                ))}
+              </Stack>
+              {errors.productEligibility && (
+                <FormHelperText sx={{ color: '#B91C1C', display: 'block', mt: 0.5 }}>
+                  {errors.productEligibility.message}
+                </FormHelperText>
+              )}
+            </Grid>
+
+            {/* Per Transaction Limit */}
+            <Grid item xs={12} sm={6}>
+              <Controller
+                name="perTxnLimit"
+                control={control}
+                render={({ field }) => (
+                  <TextField
+                    {...field}
+                    fullWidth
+                    label="Per Transaction Limit"
+                    type="number"
+                    inputProps={{
+                      step: '0.01',
+                      min: '0',
+                      pattern: '^[0-9]+(\\.[0-9]{1,2})?$',
+                    }}
+                    error={!!errors.perTxnLimit}
+                    helperText={errors.perTxnLimit?.message}
+                    slotProps={{
+                      inputLabel: { sx: formLabelSx },
+                      input: {
+                        notched: false,
+                        startAdornment: <InputAdornment position="start">$</InputAdornment>,
+                      },
+                    }}
+                    inputRef={(ref) => {
+                      if (errors.perTxnLimit && !firstInvalidFieldRef.current) {
+                        firstInvalidFieldRef.current = ref;
+                      }
+                    }}
+                  />
+                )}
+              />
+            </Grid>
+
+            {/* Daily Transaction Limit */}
+            <Grid item xs={12} sm={6}>
+              <Controller
+                name="dailyLimit"
+                control={control}
+                render={({ field }) => (
+                  <TextField
+                    {...field}
+                    fullWidth
+                    label="Daily Transaction Limit"
+                    type="number"
+                    inputProps={{
+                      step: '0.01',
+                      min: '0',
+                      pattern: '^[0-9]+(\\.[0-9]{1,2})?$',
+                    }}
+                    error={!!errors.dailyLimit}
+                    helperText={errors.dailyLimit?.message}
+                    slotProps={{
+                      inputLabel: { sx: formLabelSx },
+                      input: {
+                        notched: false,
+                        startAdornment: <InputAdornment position="start">$</InputAdornment>,
+                      },
+                    }}
+                    inputRef={(ref) => {
+                      if (errors.dailyLimit && !firstInvalidFieldRef.current) {
+                        firstInvalidFieldRef.current = ref;
+                      }
+                    }}
+                  />
+                )}
+              />
+            </Grid>
+
+            {/* Deployment */}
+            <Grid item xs={12} sm={6}>
+              <Controller
+                name="deploymentId"
+                control={control}
+                render={({ field }) => {
+                  const hasValue = field.value !== '' && field.value !== null;
+                  return (
+                    <FormControl fullWidth>
+                      <InputLabel id="deployment-label" shrink={hasValue} sx={formLabelSx}>
+                        Deployment (Optional)
+                      </InputLabel>
+                      <Select
+                        labelId="deployment-label"
+                        id="deployment-select"
+                        {...field}
+                        notched={false}
+                      >
+                        {deployments?.map((dep) => (
+                          <MenuItem
+                            key={dep.deploymentId || 'none'}
+                            value={dep.deploymentId === null ? '' : dep.deploymentId || ''}
+                          >
+                            {dep.name}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
+                  );
+                }}
+              />
+            </Grid>
           </Grid>
-        </Grid>
+        </Card>
 
         {/* Action Buttons */}
         <Box
           sx={{
-            mt: 4,
+            mt: 2.5,
             display: 'flex',
             gap: 2,
             justifyContent: 'flex-end',
             alignItems: 'center',
+            '& > .MuiButton-root': { minWidth: 120, height: 44 },
           }}
         >
           {/* Cancel Button */}
@@ -805,7 +808,7 @@ export function EntitlementForm({ mode }: EntitlementFormProps) {
             )}
           </Button>
         </Box>
-      </Card>
-    </Container>
+      </Box>
+    </Box>
   );
 }
