@@ -14,7 +14,7 @@ import { formatAuditTimestamp } from '../../../shared/utils/formatters';
 import { CES_TOKENS } from '../../../shared/theme/theme';
 import type { AuditLogEntry } from '../types/reports.types';
 
-/** Shared body height of the chart plot and the Audit Trail scroll region, so both panels match. */
+/** Height of the Audit Trail frame, including its bottom inset. */
 export const PANEL_BODY_HEIGHT = 280;
 
 interface AuditTrailTableProps {
@@ -51,43 +51,76 @@ export function AuditTrailTable({
 }: AuditTrailTableProps) {
   return (
     <Box>
-      <Typography component="h2" variant="h2" sx={{ mb: 1.5 }}>
+      <Typography component="h2" sx={{ mb: 1.5, fontSize: 13, fontWeight: 500 }}>
         Audit Trail
       </Typography>
 
-      <TableContainer sx={{ height: PANEL_BODY_HEIGHT, overflow: 'auto' }}>
-        <Table size="small" stickyHeader aria-label="Audit trail">
-          <TableHead>
-            <TableRow>
-              <TableCell>Time</TableCell>
-              <TableCell>User</TableCell>
-              <TableCell>Action</TableCell>
-              <TableCell>Result</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {rows.length === 0 && (
+      <Box
+        sx={{
+          height: PANEL_BODY_HEIGHT,
+          boxSizing: 'border-box',
+          pb: 3.5,
+          border: `1px solid ${CES_TOKENS.borderSubtle}`,
+          borderRadius: '4px',
+          backgroundColor: CES_TOKENS.surfaceCard,
+          overflow: 'hidden',
+        }}
+      >
+        <TableContainer
+          role="region"
+          aria-label="Scrollable Audit Trail"
+          tabIndex={0}
+          sx={{
+            height: '100%',
+            overflow: 'auto',
+            scrollbarWidth: 'none',
+            '&::-webkit-scrollbar': { display: 'none' },
+          }}
+        >
+          <Table size="small" stickyHeader aria-label="Audit trail">
+            <TableHead
+              sx={{
+                '& .MuiTableCell-head': {
+                  backgroundColor: CES_TOKENS.surfaceCard,
+                  color: CES_TOKENS.textSecondary,
+                  fontSize: 12,
+                  fontWeight: 400,
+                  padding: '16px 12px',
+                  whiteSpace: 'nowrap',
+                },
+              }}
+            >
               <TableRow>
-                <TableCell colSpan={4} sx={{ textAlign: 'center', py: 4 }}>
-                  No audit events found
-                </TableCell>
+                <TableCell>Time</TableCell>
+                <TableCell>User</TableCell>
+                <TableCell>Action</TableCell>
+                <TableCell>Result</TableCell>
               </TableRow>
-            )}
-            {rows.map((row) => (
-              <TableRow key={row.id} sx={{ height: 48 }}>
-                <TableCell>
-                  <time dateTime={row.timestamp}>{formatAuditTimestamp(row.timestamp)}</time>
-                </TableCell>
-                <TableCell>{row.user}</TableCell>
-                <TableCell>{row.action}</TableCell>
-                <TableCell sx={{ color: resultColor(row.result), fontWeight: 600 }}>
-                  {row.result}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+            </TableHead>
+            <TableBody>
+              {rows.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} sx={{ textAlign: 'center', py: 4 }}>
+                    No audit events found
+                  </TableCell>
+                </TableRow>
+              )}
+              {rows.map((row) => (
+                <TableRow key={row.id} sx={{ height: 48 }}>
+                  <TableCell>
+                    <time dateTime={row.timestamp}>{formatAuditTimestamp(row.timestamp)}</time>
+                  </TableCell>
+                  <TableCell>{row.user}</TableCell>
+                  <TableCell>{row.action}</TableCell>
+                  <TableCell sx={{ color: resultColor(row.result), fontWeight: 600 }}>
+                    {row.result}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Box>
 
       {loadMoreError && (
         <Alert

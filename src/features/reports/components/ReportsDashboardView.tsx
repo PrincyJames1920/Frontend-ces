@@ -34,7 +34,7 @@ const cardSx = {
 } as const;
 
 /**
- * Audit & Reports dashboard (`/reports`). Filters apply only on Apply; tiles, chart, and table all
+ * Audit & Reports dashboard (`/reports`). Filters apply only on Search; tiles, chart, and table all
  * render from the same `GET /api/v1/reports` response.
  */
 export function ReportsDashboardView() {
@@ -168,15 +168,15 @@ export function ReportsDashboardView() {
               display: 'grid',
               gap: 2.5,
               gridTemplateColumns: 'minmax(0, 1fr)',
-              '@media (min-width:1000px)': { gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)' },
+              '@media (min-width:1100px)': { gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)' },
             }}
           >
-            <Card elevation={0} sx={{ ...cardSx, minWidth: 0, overflow: 'hidden' }}>
+            <Box sx={{ pt: 2.5, minWidth: 0 }}>
               <DailyChecksChart dailyChecks={data.dailyChecks} />
-            </Card>
+            </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-              <Card elevation={0} sx={{ ...cardSx, minWidth: 0 }}>
+              <Box sx={{ pt: 2.5, minWidth: 0 }}>
                 <AuditTrailTable
                   rows={rows}
                   hasMore={hasMore}
@@ -184,7 +184,7 @@ export function ReportsDashboardView() {
                   loadMoreError={loadMoreError}
                   onLoadMore={loadMore}
                 />
-              </Card>
+              </Box>
               {observabilityButton}
             </Box>
           </Box>

@@ -23,6 +23,8 @@ const EVENT_TYPE_OPTIONS: { value: ReportEventType | ''; label: string }[] = [
 // Fields are 36px with a 4px radius. Labels are `hidden` so they never render above the inputs; their text still
 // provides the accessible name through aria-labelledby.
 const fieldSx = {
+  flex: '1 1 160px',
+  minWidth: 0,
   '& .MuiOutlinedInput-root': {
     height: 36,
     borderRadius: '4px',
@@ -60,7 +62,7 @@ interface ReportsFilterBarProps {
 
 /**
  * Filter strip for the Audit & Reports screen. Client, Account # and Event Type start empty and show
- * placeholders. Edits only update the draft; Apply or Enter applies them.
+ * placeholders. Edits only update the draft; Search or Enter applies them.
  */
 export function ReportsFilterBar({ filters, clients, onChange, onSearch }: ReportsFilterBarProps) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -78,7 +80,16 @@ export function ReportsFilterBar({ filters, clients, onChange, onSearch }: Repor
       role="search"
       aria-label="Audit report filters"
       onSubmit={handleSubmit}
-      sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: 2,
+        '@media (min-width:1000px)': {
+          display: 'grid',
+          gridTemplateColumns: '36px repeat(4, minmax(0, 1fr)) 108px',
+        },
+      }}
     >
       <IconButton
         aria-label="More filters"
@@ -87,7 +98,7 @@ export function ReportsFilterBar({ filters, clients, onChange, onSearch }: Repor
           height: 36,
           borderRadius: '4px',
           border: `1px solid ${CES_TOKENS.borderDefault}`,
-          backgroundColor: CES_TOKENS.surfaceCard,
+          backgroundColor: CES_TOKENS.brandPrimarySubtle,
           color: CES_TOKENS.textSecondary,
         }}
       >
@@ -104,7 +115,7 @@ export function ReportsFilterBar({ filters, clients, onChange, onSearch }: Repor
         value={filters.dateRange}
         SelectProps={{ labelId: 'reports-date-range-label' }}
         onChange={(e) => onChange({ dateRange: e.target.value as ReportDateRange })}
-        sx={{ ...fieldSx, minWidth: 160 }}
+        sx={fieldSx}
       >
         {DATE_RANGE_OPTIONS.map((option) => (
           <MenuItem key={option.value} value={option.value}>
@@ -127,7 +138,7 @@ export function ReportsFilterBar({ filters, clients, onChange, onSearch }: Repor
           renderValue: (selected) => (selected ? String(selected) : placeholder('Client')),
         }}
         onChange={(e) => onChange({ client: e.target.value })}
-        sx={{ ...fieldSx, minWidth: 180 }}
+        sx={fieldSx}
       >
         <MenuItem value="">All clients</MenuItem>
         {clientNames.map((name) => (
@@ -151,7 +162,7 @@ export function ReportsFilterBar({ filters, clients, onChange, onSearch }: Repor
           pattern: '[0-9]*',
           'aria-labelledby': 'reports-account-label',
         }}
-        sx={{ ...fieldSx, width: 180 }}
+        sx={fieldSx}
       />
 
       <span id="reports-event-type-label" hidden>
@@ -171,7 +182,7 @@ export function ReportsFilterBar({ filters, clients, onChange, onSearch }: Repor
               : placeholder('Event Type'),
         }}
         onChange={(e) => onChange({ eventType: e.target.value as ReportEventType | '' })}
-        sx={{ ...fieldSx, minWidth: 160 }}
+        sx={fieldSx}
       >
         {EVENT_TYPE_OPTIONS.map((option) => (
           <MenuItem key={option.label} value={option.value}>
@@ -192,7 +203,7 @@ export function ReportsFilterBar({ filters, clients, onChange, onSearch }: Repor
           textTransform: 'none',
         }}
       >
-        Apply
+        Search
       </Button>
     </Box>
   );
