@@ -44,7 +44,6 @@ export function EntitlementsDirectoryView() {
   const { open: openCheck, activeTarget } = useCheckEntitlement();
 
   const [searchInput, setSearchInput] = useState('');
-  const [appliedSearch, setAppliedSearch] = useState('');
   const [filters, setFilters] = useState<DirectoryFilters>(DEFAULT_FILTERS);
   const [sortField, setSortField] = useState<EntitlementSortField>('client');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
@@ -55,7 +54,7 @@ export function EntitlementsDirectoryView() {
 
   const queryParams = useMemo(
     () => ({
-      search: appliedSearch || undefined,
+      search: searchInput.trim() || undefined,
       client: filters.client || undefined,
       channel: filters.channel || undefined,
       paymentType: filters.paymentType || undefined,
@@ -63,7 +62,7 @@ export function EntitlementsDirectoryView() {
       page,
       size: PAGE_SIZE,
     }),
-    [appliedSearch, filters, sortField, sortDirection, page],
+    [searchInput, filters, sortField, sortDirection, page],
   );
 
   const { data, isLoading, isFetching, isError, error, refetch } =
@@ -90,7 +89,6 @@ export function EntitlementsDirectoryView() {
   const hasActiveFilters = Boolean(filters.client || filters.channel || filters.paymentType);
 
   function handleSearchSubmit() {
-    setAppliedSearch(searchInput.trim());
     setPage(0);
   }
 
@@ -113,7 +111,6 @@ export function EntitlementsDirectoryView() {
 
   function handleClearAllFilters() {
     setSearchInput('');
-    setAppliedSearch('');
     setFilters(DEFAULT_FILTERS);
     setPage(0);
   }
@@ -181,7 +178,10 @@ export function EntitlementsDirectoryView() {
             size="small"
             placeholder="Search account or client"
             value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
+            onChange={(e) => {
+              setSearchInput(e.target.value);
+              setPage(0);
+            }}
             onKeyDown={handleSearchKeyDown}
             inputProps={{ 'aria-label': 'Search account or client' }}
             InputProps={{

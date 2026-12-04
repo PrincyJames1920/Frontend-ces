@@ -49,8 +49,8 @@ describe('EntitlementsDirectoryView (US-004)', () => {
       'Product Eligibility',
       'Payment Type',
       'Per Transaction Limit',
-      'Day Limit',
-      'Deploy',
+      'Daily limit',
+      'Deployment',
       'Actions',
     ]);
 
@@ -64,7 +64,7 @@ describe('EntitlementsDirectoryView (US-004)', () => {
     expect(within(table).getAllByText('—').length).toBeGreaterThan(0);
   });
 
-  it('AC-033 (US-004): searches on Enter and search icon click, resets page to 0, and renders inline Alert on API error', async () => {
+  it('searches as the user types, clears the search, and renders inline API errors', async () => {
     const user = userEvent.setup();
     const requestedUrls: string[] = [];
 
@@ -74,7 +74,11 @@ describe('EntitlementsDirectoryView (US-004)', () => {
         const url = new URL(request.url);
         const search = url.searchParams.get('search');
         const filtered = search
-          ? mockEntitlements.filter((e) => e.accountNumber.includes(search))
+          ? mockEntitlements.filter(
+              (e) =>
+                e.accountNumber.includes(search) ||
+                e.client.toLowerCase().includes(search.toLowerCase()),
+            )
           : mockEntitlements;
         return HttpResponse.json({
           content: filtered,
@@ -90,19 +94,22 @@ describe('EntitlementsDirectoryView (US-004)', () => {
     await screen.findByText('1234');
 
     const searchInput = screen.getByPlaceholderText('Search account or client');
-    await user.type(searchInput, '1234{Enter}');
+    await user.type(searchInput, '1234');
 
     await waitFor(() => {
       expect(requestedUrls.some((u) => u.includes('search=1234') && u.includes('page=0'))).toBe(
         true,
       );
     });
-    expect(screen.queryByText('8901')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('8901')).not.toBeInTheDocument());
 
     await user.clear(searchInput);
-    await user.type(searchInput, '8901');
-    await user.click(screen.getByRole('button', { name: /^search$/i }));
+    await user.type(searchInput, 'soft');
     expect(await screen.findByText('8901')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('1234')).not.toBeInTheDocument());
+
+    await user.clear(searchInput);
+    expect(await screen.findByText('1234')).toBeInTheDocument();
 
     server.use(
       http.get('/api/v1/entitlements', () => {
@@ -118,8 +125,7 @@ describe('EntitlementsDirectoryView (US-004)', () => {
       }),
     );
 
-    await user.clear(searchInput);
-    await user.type(searchInput, '9999{Enter}');
+    await user.type(searchInput, '9999');
     expect(await screen.findByRole('alert')).toHaveTextContent('Directory service unavailable');
   });
 
@@ -259,19 +265,24 @@ describe('EntitlementsDirectoryView (US-004)', () => {
     await user.click(screen.getByRole('button', { name: 'Client' }));
     await waitFor(() => expect(sortParams[sortParams.length - 1]).toBe('client,asc'));
 
-    await user.click(screen.getByRole('button', { name: 'Day Limit' }));
+    await user.click(screen.getByRole('button', { name: 'Daily limit' }));
     await waitFor(() => expect(sortParams[sortParams.length - 1]).toBe('dailyLimit,asc'));
   });
 
   it('AC-038 (US-004): renders numbered pagination when totalPages > 1 without Showing text', async () => {
     const user = userEvent.setup();
     const requestedPages: string[] = [];
+    const requestedSearches: Array<{ search: string | null; page: string | null }> = [];
 
     server.use(
       http.get('/api/v1/entitlements', ({ request }) => {
         const url = new URL(request.url);
         const page = Number(url.searchParams.get('page') ?? '0');
         requestedPages.push(String(page));
+        requestedSearches.push({
+          search: url.searchParams.get('search'),
+          page: url.searchParams.get('page'),
+        });
         return HttpResponse.json({
           content: page === 0 ? mockEntitlements.slice(0, 2) : mockEntitlements.slice(2),
           totalElements: 12,
@@ -293,6 +304,13 @@ describe('EntitlementsDirectoryView (US-004)', () => {
     await user.click(within(nav).getByRole('button', { name: 'Go to page 2' }));
     expect(await screen.findByText('8901')).toBeInTheDocument();
     expect(requestedPages).toContain('1');
+
+    await user.type(screen.getByPlaceholderText('Search account or client'), '1234');
+    await waitFor(() => expect(requestedSearches).toContainEqual({ search: '1234', page: '0' }));
+    expect(within(nav).getByRole('button', { name: 'page 1' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
   it('AC-039 (US-004): renders empty state and Clear all filters resets both search and applied popover filters', async () => {

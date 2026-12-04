@@ -53,8 +53,8 @@ const SORTABLE_COLUMNS: ColumnDef[] = [
   { field: 'productEligibility', label: 'Product Eligibility' },
   { field: 'paymentType', label: 'Payment Type' },
   { field: 'perTxnLimit', label: 'Per Transaction Limit' },
-  { field: 'dailyLimit', label: 'Day Limit' },
-  { field: 'deploymentId', label: 'Deploy' },
+  { field: 'dailyLimit', label: 'Daily limit' },
+  { field: 'deploymentId', label: 'Deployment' },
 ];
 
 /**
