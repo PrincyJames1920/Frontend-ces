@@ -12,6 +12,7 @@ import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
+import cesEntitlementsFooter from '../../../assets/brand/ces-entitlements-footer.svg';
 import { CES_TOKENS } from '../../theme/theme';
 import { BrandWordmark } from '../BrandWordmark';
 
@@ -45,10 +46,9 @@ export function Sidebar() {
           px: 2.5,
           display: 'flex',
           alignItems: 'center',
-          borderBottom: `1px solid ${CES_TOKENS.sidebarBorder}`,
         }}
       >
-        <BrandWordmark to="/entitlements" />
+        <BrandWordmark to="/entitlements" variant="logo" />
       </Box>
 
       <List component="nav" aria-label="Main navigation" sx={{ px: 1.5, py: 2, gap: 0.5 }}>
@@ -183,6 +183,15 @@ export function Sidebar() {
           </ListItemButton>
         </ListItem>
       </List>
+
+      <Box component="footer" sx={{ mt: 'auto', px: 2.5, py: 3 }}>
+        <Box
+          component="img"
+          src={cesEntitlementsFooter}
+          alt="CES Entitlements"
+          sx={{ display: 'block', width: 160, maxWidth: '100%', height: 'auto' }}
+        />
+      </Box>
     </Drawer>
   );
 }

@@ -5,6 +5,7 @@ import { CheckEntitlementProvider } from '../../../features/entitlement-check/co
 import { CES_TOKENS } from '../../theme/theme';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
+import type { ShellOutletContext } from './shellContext';
 
 interface LocationState {
   toast?: string;
@@ -49,7 +50,11 @@ export function AppShell() {
           <TopBar onShowComingSoon={() => setComingSoonOpen(true)} />
 
           <Box component="main" sx={{ flexGrow: 1, p: 3 }}>
-            <Outlet />
+            <Outlet
+              context={
+                { showComingSoon: () => setComingSoonOpen(true) } satisfies ShellOutletContext
+              }
+            />
           </Box>
         </Box>
 

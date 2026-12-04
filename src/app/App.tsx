@@ -7,7 +7,7 @@ import { AuthProvider, useAuth } from '../features/auth/context/AuthContext';
 import { EntitlementsDirectoryView } from '../features/entitlements/components/EntitlementsDirectoryView';
 import { EntitlementForm } from '../features/entitlements/components/EntitlementForm';
 import { AppShell } from '../shared/components/layout/AppShell';
-import { PlaceholderView } from '../shared/components/layout/PlaceholderView';
+import { ReportsDashboardView } from '../features/reports/components/ReportsDashboardView';
 import { cesTheme } from '../shared/theme/theme';
 
 const queryClient = new QueryClient({
@@ -37,15 +37,7 @@ export function AppRoutes() {
           <Route path="/entitlements" element={<EntitlementsDirectoryView />} />
           <Route path="/entitlements/new" element={<EntitlementForm mode="create" />} />
           <Route path="/entitlements/:id/edit" element={<EntitlementForm mode="edit" />} />
-          <Route
-            path="/reports"
-            element={
-              <PlaceholderView
-                title="Audit & Reports"
-                description="Audit & Reports dashboard will be implemented in EPIC-04."
-              />
-            }
-          />
+          <Route path="/reports" element={<ReportsDashboardView />} />
         </Route>
       </Route>
 

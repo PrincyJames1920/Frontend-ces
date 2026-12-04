@@ -15,7 +15,7 @@ describe('LoginView (US-002)', () => {
   it('AC-011 (US-002): renders two-panel login card with branding, SSO, fallback inputs, and footer', async () => {
     renderWithProviders(<AppRoutes />, { initialEntries: ['/login'] });
 
-    expect(screen.getByText('CES Entitlements')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'BankUnited CES Entitlements' })).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Sign in with your Corporate Account' }),
     ).toBeInTheDocument();

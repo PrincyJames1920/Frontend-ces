@@ -1,4 +1,4 @@
-﻿# CES Entitlements UI (`ces-entitlements-ui`)
+# CES Entitlements UI (`ces-entitlements-ui`)
 
 Frontend Single Page Application for the Central Entitlement Service (CES) proof of concept.
 

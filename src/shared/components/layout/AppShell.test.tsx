@@ -18,8 +18,9 @@ describe('AppShell, Sidebar, and TopBar (US-002)', () => {
       expect(screen.getByRole('heading', { name: 'Entitlements' })).toBeInTheDocument();
     });
 
-    const homeLink = screen.getByRole('link', { name: 'CES Entitlements' });
+    const homeLink = screen.getByRole('link', { name: 'BankUnited' });
     expect(homeLink).toHaveAttribute('href', '/entitlements');
+    expect(screen.getByRole('img', { name: 'CES Entitlements' })).toBeInTheDocument();
 
     const entitlementsNav = screen.getByRole('link', { name: 'Entitlements' });
     const reportsNav = screen.getByRole('link', { name: 'Audit & Reports' });
